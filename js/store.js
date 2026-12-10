@@ -14,7 +14,7 @@ function fakeStore(F, persist = () => {}) {
     mode: F.demo ? 'demo' : 'fake',
     async accounts() { return F.accounts || [{ login_id: 'ceo', name: '대표' }, { login_id: 'support', name: '경영지원' }, { login_id: 'admin', name: '관리자' }]; },
     async session() { return F.loggedIn === false ? null : clone(F.me); },
-    async login(loginId, pin) { if (pin === '000000') { F.loggedIn = true; return { ok: true }; } return { ok: false, reason: 'wrong', remaining: 4 }; },
+    async login(loginId, pin) { if (pin === '0000') { F.loggedIn = true; return { ok: true }; } return { ok: false, reason: 'wrong', remaining: 4 }; },
     async logout() { F.loggedIn = false; },
     async load() {
       return { payments: clone(F.payments), cards: clone(F.cards.map(({ last4, ...c }) => c)),
@@ -102,7 +102,9 @@ function dbStore() {
       const { data, error } = await sb.from('cockpit_sms_checks').insert({ ...rec, checked_by: me && me.name }).select().single();
       if (!error) return data;
       if (error.code === '23505') { // 같은 문자를 또 넣음 → 있던 줄
-        return ok(await sb.from('cockpit_sms_checks').select('*').match({ paid_date: rec.paid_date, paid_time: rec.paid_time, merchant: rec.merchant, status: rec.status }).limit(1).single());
+        let q = sb.from('cockpit_sms_checks').select('*');  // 겹침 기준(cockpit_sms_checks_once)과 같은 칸 · 빈칸은 is null
+        for (const k of ['paid_date', 'paid_time', 'merchant', 'amount', 'currency', 'status']) q = rec[k] == null ? q.is(k, null) : q.eq(k, rec[k]);
+        return ok(await q.limit(1).single());
       }
       throw new Error(error.message);
     },

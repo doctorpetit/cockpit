@@ -423,8 +423,8 @@ function renderPin(loginId, name) {
   let pin = '';
   const draw = (msg = '') => {
     $('#app').innerHTML = `<div class="login"><button type="button" class="back" data-act="relogin">${ICON.back}<span>뒤로</span></button>
-      <h1 style="margin-top:8px">${esc(name)}</h1><p class="sub">숫자 6자리를 눌러 주세요</p>
-      <div class="pin-dots" aria-label="${pin.length}자리 입력">${[0, 1, 2, 3, 4, 5].map(i => `<span class="${i < pin.length ? 'on' : ''}"></span>`).join('')}</div>
+      <h1 style="margin-top:8px">${esc(name)}</h1><p class="sub">숫자 4자리를 눌러 주세요</p>
+      <div class="pin-dots" aria-label="${pin.length}자리 입력">${[0, 1, 2, 3].map(i => `<span class="${i < pin.length ? 'on' : ''}"></span>`).join('')}</div>
       <p class="error" role="alert" ${msg ? '' : 'hidden'}>${esc(msg)}</p>
       <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<button type="button" class="key" data-k="${k}">${k}</button>`).join('')}<span></span><button type="button" class="key" data-k="0">0</button><button type="button" class="key" data-k="del" aria-label="지우기">←</button></div></div>`;
   };
@@ -432,9 +432,9 @@ function renderPin(loginId, name) {
   $('#app').onclick = async e => {
     if (e.target.closest('[data-act=relogin]')) return renderLogin();
     const k = e.target.closest('[data-k]'); if (!k) return;
-    pin = k.dataset.k === 'del' ? pin.slice(0, -1) : (pin + k.dataset.k).slice(0, 6);
+    pin = k.dataset.k === 'del' ? pin.slice(0, -1) : (pin + k.dataset.k).slice(0, 4);
     draw();
-    if (pin.length < 6) return;
+    if (pin.length < 4) return;
     const r = await S.store.login(loginId, pin).catch(err => ({ ok: false, reason: err.message }));
     if (r.ok) { $('#app').onclick = null; return start(); }
     pin = '';
@@ -489,7 +489,7 @@ document.addEventListener('click', e => {
     go('#/new');
   }
   if (act === 'resetDemo') { if (confirm('넣고 고친 것을 지우고 예시 데이터를 처음으로 되돌릴까요?')) { S.store.reset(); location.reload(); } }
-  if (act === 'logout') { if (confirm('로그아웃할까요? 다음에 숫자 6자리를 다시 눌러야 해요')) S.store.logout().then(() => location.reload()); }
+  if (act === 'logout') { if (confirm('로그아웃할까요? 다음에 숫자 4자리를 다시 눌러야 해요')) S.store.logout().then(() => location.reload()); }
 });
 document.addEventListener('change', e => { if (e.target.id === 'pick') { const f = e.target.files[0]; e.target.value = ''; onImage(f); } });
 window.addEventListener('hashchange', () => S.me && render());
