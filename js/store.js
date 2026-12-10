@@ -12,18 +12,17 @@ function fakeStore(F, persist = () => {}) {
   const log = (tbl, row_id, action, before, after) => F.logs.unshift({ id: F.logs.length + 1, at: new Date().toISOString(), who: F.me.name, tbl, row_id, action, before, after });
   const api = {
     mode: F.demo ? 'demo' : 'fake',
-    async accounts() { return F.accounts || [{ login_id: 'ceo', name: '대표' }, { login_id: 'support', name: '경영지원' }, { login_id: 'admin', name: '관리자' }]; },
+    async accounts() { return F.accounts || [{ login_id: 'admin', name: '사용자' }]; },
     async session() { return F.loggedIn === false ? null : clone(F.me); },
     async login(loginId, pin) { if (pin === '0000') { F.loggedIn = true; return { ok: true }; } return { ok: false, reason: 'wrong', remaining: 4 }; },
     async logout() { F.loggedIn = false; },
     async load() {
-      return { payments: clone(F.payments), cards: clone(F.cards.map(({ last4, ...c }) => c)),
-        checks: clone(F.checks), last4Set: F.cards.filter(c => c.last4).map(c => c.id) };
+      return { payments: clone(F.payments), cards: clone(F.cards.map(c => ({ ...c, last4: c.last4 || null }))), checks: clone(F.checks) };
     },
     async findCard(issuer, last4) {
       if (!last4) return null;
-      const re = new RegExp('^' + last4.replace(/\*/g, '.') + '$');
-      const hit = F.cards.filter(c => c.last4 && re.test(c.last4) && (!issuer || c.issuer.startsWith(issuer)));
+      const same = (a, b) => { const n = Math.min(a.length, b.length); return new RegExp('^' + b.slice(-n).replace(/\*/g, '.') + '$').test(a.slice(-n)); }; // 3·4자리 섞여도 뒤에서부터(SQL 05와 같음)
+      const hit = F.cards.filter(c => c.last4 && same(c.last4, last4) && (!issuer || c.issuer.startsWith(issuer)));
       return hit.length === 1 ? hit[0].id : null;
     },
     async savePayment(p) {
@@ -34,7 +33,7 @@ function fakeStore(F, persist = () => {}) {
       if (c.id) { const i = F.cards.findIndex(x => x.id === c.id); const before = { ...F.cards[i] }; delete before.last4; F.cards[i] = { ...F.cards[i], ...c }; log('cards', c.id, '고치기', before, c); return c; }
       const row = { ...c, id: id() }; F.cards.push(row); log('cards', row.id, '넣기', null, row); return row;
     },
-    async setLast4(cardId, last4) { const c = F.cards.find(x => x.id === cardId); c.last4 = last4 || null; log('cards', cardId, '끝 네 자리', null, { '끝 네 자리': last4 ? '넣음' : '지움' }); },
+    async setLast4(cardId, last4) { const c = F.cards.find(x => x.id === cardId); c.last4 = last4 || null; log('cards', cardId, '끝자리', null, { '끝자리': last4 ? '넣음' : '지움' }); },
     async addCheck(rec) {
       const same = F.checks.find(c => c.paid_date === rec.paid_date && c.paid_time === rec.paid_time && c.merchant === rec.merchant && c.amount === rec.amount && c.status === rec.status);
       if (same) return same;
@@ -78,13 +77,14 @@ function dbStore() {
     },
     async logout() { await sb.auth.signOut(); },
     async load() {
-      const [payments, cards, checks, last4Set] = await Promise.all([
+      const [payments, cards, checks, l4] = await Promise.all([
         sb.from('cockpit_payments').select('*').order('sort_order').order('name').then(ok),
         sb.from('cockpit_cards').select('*').order('sort_order').order('alias').then(ok),
         sb.from('cockpit_sms_checks').select('*').order('created_at', { ascending: false }).limit(300).then(ok),
-        sb.rpc('cockpit_cards_with_last4').then(ok),
+        sb.rpc('cockpit_card_last4s').then(r => r.error ? [] : r.data), // 05 SQL 실행 전엔 함수가 없음 → 끝자리 없이 그대로
       ]);
-      return { payments, cards, checks, last4Set: (last4Set || []).map(x => typeof x === 'string' ? x : x.cockpit_cards_with_last4) };
+      const m = new Map((l4 || []).map(x => [x.card_id, x.last4]));
+      return { payments, cards: cards.map(c => ({ ...c, last4: m.get(c.id) || null })), checks };
     },
     async findCard(issuer, last4) { if (!last4) return null; return ok(await sb.rpc('cockpit_find_card', { p_issuer: issuer, p_last4: last4 })); },
     async savePayment(p) {

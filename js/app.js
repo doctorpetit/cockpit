@@ -11,16 +11,33 @@ const CYCLES = { '1m': '매달', '6m': '6개월마다', '1y': '1년마다', '2y'
 const CUR = { KRW: '원', USD: '달러', CNY: '위안', JPY: '엔', EUR: '유로' };
 const RATE = { KRW: 1, USD: 1450, EUR: 1550, CNY: 200, JPY: 9.5 }; // '큰 돈' 기준 셈에만 쓰는 대략 환율
 const BIG = 500000, SOON_DAYS = 14;
+const sv = (w, body, sw = 2.2, fill = 'none') => `<svg aria-hidden="true" width="${w}" height="${w}" viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 const ICON = {
-  check: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
-  warn: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg>',
-  chev: '<svg class="chev" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
-  down: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg>',
-  back: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
-  image: '<svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>',
+  ring: (w = 30) => `<svg aria-hidden="true" width="${w}" height="${w}" viewBox="0 0 30 30" fill="none"><path d="M15 3.5A11.5 11.5 0 1 0 26.5 15" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="15" cy="15" r="3.6" fill="#fff"/></svg>`,
+  building: (w = 20) => sv(w, '<path d="M5 20V5.5A1.5 1.5 0 0 1 6.5 4h7A1.5 1.5 0 0 1 15 5.5V20M15 10h3.5a1.5 1.5 0 0 1 1.5 1.5V20M3.5 20h17M8.5 8h3M8.5 12h3M8.5 16h3"/>', 1.9),
+  down: sv(18, '<path d="m6 9.5 6 6 6-6"/>', 2.4),
+  chev: sv(22, '<path d="m9.5 6 6 6-6 6"/>', 2.4),
+  back: sv(28, '<path d="m14.5 6-6 6 6 6"/>', 2.4),
+  addImg: '<svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0F1A30" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="13" height="13" rx="2.5"/><path d="m4 16 3.6-3.6a1 1 0 0 1 1.4 0L13 16.4"/><circle cx="12.5" cy="9.5" r="1.3"/><path d="M19.5 3v6M16.5 6h6"/></svg>',
+  check: sv(20, '<path d="m5.5 12.5 4.2 4.2L18.5 8"/>', 2.6),
+  x: sv(20, '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>', 2.2),
+  warn: sv(20, '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.5"/>', 2.2),
+  send: sv(22, '<path d="M20 4 9.5 14.5M20 4l-6.5 16-4-5.5L4 10.5z"/>', 2.1),
+  plus: sv(22, '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>', 2.1),
+  del: sv(32, '<path d="M9 6h10a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 18H9l-5.5-6z"/><path d="m11.5 9.5 5 5M16.5 9.5l-5 5"/>', 1.9),
+  shield: sv(24, '<path d="M12 3.5 19 6v5.5c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>', 1.9),
+  tabHome: on => on ? '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg>' : sv(26, '<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/>', 2.1),
+  tabList: () => sv(26, '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r=".6"/><circle cx="4" cy="12" r=".6"/><circle cx="4" cy="18" r=".6"/>', 2.1),
+  tabPlus: () => sv(26, '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>', 2.1),
 };
+// 서비스 로고(공식 파비콘 · logos/) — 결제 이름·찍히는 이름으로 고름, 없으면 건물 그림
+const LOGOS = [['premiere', /PREMIERE|프리미어|영상 편집/], ['adobe', /ADOBE|어도비|디자인 프로그램/], ['meta', /FACEBK|FACEBOOK|META|메타|페이스북|인스타/], ['tiktok', /TIKTOK|틱톡/],
+  ['slack', /SLACK|슬랙|메신저/], ['figma', /FIGMA|피그마|디자인 도구/], ['openai', /OPENAI|CHATGPT|챗GPT|AI 도구/], ['microsoft', /MICROSOFT|MSFT|오피스|OFFICE/], ['amazon', /AMZ|AMAZON|아마존/]];
+function logoOf(...texts) { const s = texts.flat().filter(Boolean).join(' ').toUpperCase(); const hit = LOGOS.find(([, re]) => re.test(s)); return hit ? hit[0] : null; }
+const logoTile = (key, big) => key ? `<span class="lt"><img src="logos/${key}.png" alt="" width="${big ? 34 : 30}" height="${big ? 34 : 30}"></span>` : `<span class="lt g">${ICON.building(big ? 28 : 24)}</span>`;
+const payLogo = p => logoOf(p.aliases || [], p.name);
 
-const S = { store: null, me: null, data: null, biz: localStorage.getItem('cockpit-biz') || '', result: null, busy: false, paste: false, listFilter: 'all' };
+const S = { store: null, me: null, data: null, biz: localStorage.getItem('cockpit-biz') || '', result: null, busy: false, paste: false, listFilter: '1m', openEnded: false };
 const today = () => { const d = window.COCKPIT_FAKE && window.COCKPIT_FAKE.today ? new Date(window.COCKPIT_FAKE.today) : new Date(); d.setHours(0, 0, 0, 0); return d; };
 const canEdit = () => S.me && (S.me.role === 'support' || S.me.role === 'admin');
 
@@ -49,7 +66,7 @@ const toKRW = p => p.amount == null ? null : +p.amount * (RATE[p.currency] || 0)
 // ---------- 데이터 모양 맞추기 ----------
 const forMatch = p => ({ ...p, kind: p.cycle === 'usage' ? 'usage' : 'fixed', day: p.pay_day });
 const checkForMatch = c => ({ date: c.paid_date, time: c.paid_time, sub_id: c.payment_id, card_id: c.card_id, amount: c.amount == null ? null : +c.amount, currency: c.currency, status: c.status });
-const cardName = id => { const c = S.data.cards.find(x => x.id === id); return c ? `${c.issuer} · ${c.alias}` : null; };
+const cardName = id => { const c = S.data.cards.find(x => x.id === id); return c ? `${c.issuer} · ${c.alias}${c.last4 ? '\u00A0··' + c.last4 : ''}` : null; }; // 끝자리 = 12-10 사용자 '앱에 보이게'(계정 하나·대표 전용)
 const visible = () => S.data.payments.filter(p => !S.biz || p.business === S.biz);
 
 // 다음 결제일: 매달은 결제일로 셈, 나머지는 적어 둔 날
@@ -71,23 +88,20 @@ function nextDate(p, from = today()) {
   return d;
 }
 
-// ---------- 그리기 틀 ----------
-function shell(title, body, { tab = '', back = '' } = {}) {
-  const head = back
-    ? `<button type="button" class="back" data-go="${back}">${ICON.back}<span>뒤로</span></button><span class="brand">${esc(title)}</span><span style="width:48px"></span>`
-    : `<span class="brand">온닥터 콕핏</span><button type="button" class="business" data-act="biz">${esc(S.biz || '전체 사업자')}${ICON.down}</button>`;
+
+// ---------- 그리기 틀(디자인 B: 어두운 윗판 + 흰 판 + 아래 탭 3칸) ----------
+// head: 'home'(로고 + 사업자) | { back: '#/…', backLabel, title, sub }
+function shell(body, { tab = '', head = 'home', top = '' } = {}) {
+  const hd = head === 'home'
+    ? `<header class="hd"><span class="logo">${ICON.ring()}온닥터 콕핏</span><button type="button" class="biz" data-act="biz">${ICON.building(20)}${esc(S.biz || '전체 사업자')}${ICON.down}</button></header>`
+    : `<header>${head.back ? `<button type="button" class="back" data-go="${head.back}">${ICON.back}<span>${esc(head.backLabel || '뒤로')}</span></button>` : '<div style="height:12px"></div>'}
+       <div class="hti">${head.titleHtml || `<h1>${esc(head.title)}</h1>`}${head.sub ? `<p>${esc(head.sub)}</p>` : ''}</div></header>`;
   const t = (k, label, svg) => `<button type="button" class="tab" data-go="${k}" ${tab === k ? 'aria-current="page"' : ''}>${svg}<span>${label}</span></button>`;
-  $('#app').innerHTML = `<div class="app">
-    <header class="header">${head}</header>
-    <main class="content" id="main" tabindex="-1">${body}</main>
-    <nav class="tabbar" aria-label="주 메뉴">
-      ${t('#/', '홈', '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/></svg>')}
-      ${t('#/list', '목록', '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg>')}
-      ${t('#/new', '넣기', '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>')}
-      <span class="tab off" aria-disabled="true"><span>마케팅</span><span>준비 중</span></span>
-    </nav></div>`;
+  $('#app').innerHTML = `<div class="app">${hd}${top}
+    <main id="main" tabindex="-1">${body}</main>
+    <nav class="tabbar" aria-label="주 메뉴">${t('#/', '홈', ICON.tabHome(tab === '#/'))}${t('#/list', '목록', ICON.tabList())}${t('#/new', '넣기', ICON.tabPlus())}</nav></div>`;
 }
-function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2400); }
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2400); }
 
 // ---------- 홈 ----------
 function homeNumbers() {
@@ -103,56 +117,57 @@ function homeNumbers() {
     if (p.amount == null) { unknown.push(p); continue; }
     add(p);
   }
-  const limit = new Date(t); limit.setDate(limit.getDate() + SOON_DAYS);
-  const soon = visible().filter(p => p.cycle !== 'usage').map(p => ({ p, d: nextDate(p) }))
-    .filter(x => x.d && x.d >= t && x.d <= limit && (toKRW(x.p) || 0) >= BIG).sort((a, b) => a.d - b.d);
-  const needs = visible().filter(p => p.active && p.needs_check).length;
-  const asked = S.data.checks.filter(c => c.asked_at && !c.answer).length;
-  return { month: m + 1, krw, other, hasAds, unknown, soon, needs, asked };
+  return { month: m + 1, krw, other, hasAds, soon: soonList(), checkPays: checkList(), asked: askedList() };
 }
+const soonList = () => { const t = today(), limit = new Date(t); limit.setDate(limit.getDate() + SOON_DAYS);
+  return visible().filter(p => p.cycle !== 'usage').map(p => ({ p, d: nextDate(p) })).filter(x => x.d && x.d >= t && x.d <= limit && (toKRW(x.p) || 0) >= BIG).sort((a, b) => a.d - b.d); };
+const checkList = () => visible().filter(p => p.active && (p.needs_check || (p.amount == null && p.cycle !== 'usage')));
+const askedList = () => S.data.checks.filter(c => c.asked_at && !c.answer && (!S.biz || ((p, k) => !p && !k || (p ? p.business : k.business) === S.biz)(S.data.payments.find(x => x.id === c.payment_id), S.data.cards.find(x => x.id === c.card_id))));
 
-function checkPanel() {
-  if (S.busy) return `<section class="panel"><h1>문자로 온 결제 확인</h1><div class="busy" role="status"><span class="spin"></span>${esc(S.busy)}</div></section>`;
-  if (S.result) return resultPanel(S.result);
-  return `<section class="panel">
-    <h1>문자로 온 결제 확인</h1>
-    <button type="button" class="drop" data-act="pick">${ICON.image}<strong>눌러서 이미지를 추가하세요</strong><span class="sub">결제 문자 캡처를 고르면 무슨 결제인지 알려 드려요</span></button>
+function topPanel() {
+  if (S.busy) return `<p class="lab">문자로 온 결제 확인</p><div class="drop busy" role="status"><span class="spin"></span>${esc(S.busy)}</div>`;
+  return `<p class="lab">문자로 온 결제 확인</p>
+    <button type="button" class="drop" data-act="pick"><span class="o">${ICON.addImg}</span><span><b>눌러서 이미지를<br>추가하세요</b><span>결제 문자 캡처를 고르면 무슨 결제인지 알려 드려요</span></span></button>
     <input type="file" id="pick" accept="image/*" hidden>
-    <div class="paste">${S.paste
-      ? `<label for="pasteText" class="sub">문자 글자를 붙여 넣으세요</label><textarea id="pasteText" placeholder="KB국민카드 … 승인"></textarea><button type="button" class="primary" data-act="pasteGo">확인</button>`
-      : `<button type="button" class="link" data-act="paste">글자로 붙여넣기</button>`}</div>
-  </section>`;
+    ${S.paste
+      ? `<div class="paste-box"><label for="pasteText" class="lab">문자 글자를 붙여 넣으세요</label><textarea id="pasteText" placeholder="KB국민카드 … 승인" style="margin-top:8px"></textarea>
+         <div class="row2"><button type="button" class="outline-b w" data-act="pasteCancel">닫기</button><button type="button" class="cta w" data-act="pasteGo">확인</button></div></div>`
+      : `<div class="paste-link"><button type="button" class="link-w" data-act="paste">글자로 붙여넣기</button></div>`}`;
 }
 
-function resultPanel(R) {
+// 결과 바텀 시트 4가지(찾았어요·여러 번째·비슷해요 / 거절 / 모르는 결제)
+function resultSheet(R) {
   const p = R.parsed, sub = R.sub;
   const amt = p.amount != null ? money(p.amount, p.currency) : '';
-  const head = `<div class="result-heading"><h1>문자로 온 결제 확인</h1><button type="button" class="link" data-act="clear">지우기</button></div>
-    <div class="received"><p class="received-name">${amt ? `<span class="amount">${esc(amt)}</span> · ` : ''}${esc(p.merchant || '찍힌 이름 없음')}${!amt && p.country ? ' · ' + esc(p.country) : ''}</p>
-    <p class="sub">${esc(dayText(p.date, p.time))}${amt && p.country ? ' · ' + esc(p.country) : ''}</p></div>`;
-  const cardTxt = R.card ? cardName(R.card.id) : (p.hadLast4 ? `${p.issuer || ''} · 끝 네 자리를 안 넣은 카드`.replace(/^ · /, '') : (p.issuer || '확인 전'));
-  const fact = (k, v, unknown) => `<div class="fact"><dt>${k}</dt><dd${unknown ? ' class="unknown"' : ''}>${esc(v)}</dd></div>`;
-  const more = R.count > 1 ? `<p class="sub more-msgs">캡처에 결제 문자가 ${R.count}통 있어요 — 맨 아래 것을 보여 드려요</p>` : '';
-  const askBtn = (label) => R.check && R.check.asked_at
-    ? `<p class="done-line">${ICON.check}물어봤어요. 답이 오면 여기에 보여요.</p>`
-    : `<button type="button" class="primary result-action" data-act="ask">${label}</button>`;
+  const cardTxt = R.card ? cardName(R.card.id) : (p.shownLast4 ? `${p.issuer ? p.issuer + '\u00A0' : ''}··${p.shownLast4} · 앱에 안 넣은 카드` : (p.issuer || '확인 전'));
+  const kv = (k, v, { unknown, html } = {}) => `<div class="r"><span class="k">${k}</span><span class="v${unknown ? ' n' : ''}">${html || esc(v)}</span></div>`;
+  const when = dayText(p.date, p.time);
+  const [wDay, wTime] = when.includes(') ') ? [when.split(') ')[0] + ')', when.split(') ')[1]] : [when, ''];
+  const slip = (extra = '') => `<div class="slip"><div class="row"><div><div class="a amount">${esc(amt || p.merchant || '금액 확인 전')}</div><div class="m">${esc(amt ? (p.merchant || '찍힌 이름 없음') : (p.country || ''))}</div></div>
+    <div class="d">${esc(wDay)}${wTime || p.country ? `<br>${esc([wTime, amt ? p.country : ''].filter(Boolean).join(' · '))}` : ''}</div></div>${extra}</div>`;
+  const more = R.count > 1 ? `<p class="more">캡처에 결제 문자가 ${R.count}통 있어요 — 맨 아래 것을 보여 드려요</p>` : '';
+  const keep = label => R.check && R.check.asked_at
+    ? `<p class="done">${ICON.check}확인 필요에 남겼어요</p>`
+    : `<button type="button" class="cta" data-act="ask">${ICON.send}${label}</button>`;
+  const frame = (chip, inner, cta) => `<div class="dim" data-act="clear"></div>
+    <section class="bs" role="dialog" aria-modal="true" aria-label="문자 확인 결과"><div class="grab"></div>
+      <div class="bt">${chip}<button type="button" class="x" data-act="clear">지우기</button></div>${inner}${more}
+      <div class="cta-wrap">${cta}</div></section>`;
 
   if (R.state === 'rejected') {
-    const what = sub ? sub.name : (R.hint || p.merchant);
-    return `<section class="panel">${head}
-      <p class="verdict alert">${ICON.warn}결제가 안 됐어요</p>
-      <h2 class="result-name alert">${esc(p.reason ? p.reason.replace('한도초과', '한도 초과') + '로 거절됨' : '거절됨')}</h2>
-      <p class="explanation">${esc(what)} 결제가 거절됐어요. 돈은 나가지 않았어요.</p>
-      <dl class="facts">${fact('어디', what)}${fact('카드', cardTxt, !R.card)}</dl>
-      ${askBtn('경영지원에 알리기')}${more}</section>`;
+    const where = sub ? sub.name : R.hint; // 어디 = 앱의 결제 이름이나 찍힌 이름 풀이가 있을 때만
+    return frame(`<span class="fd r">${ICON.x}결제가 안 됐어요</span>`,
+      `<div class="nm"><h2 class="name r result-name">${esc(p.reason ? p.reason.replace('한도초과', '한도 초과') + '로 거절됨' : '거절됨')}</h2></div>
+       <p class="desc">${esc(where || p.merchant || '이')} 결제가 거절됐어요. 돈은 나가지 않았어요.</p>
+       ${slip()}<div class="kv">${where ? kv('어디', '', { html: `${logoOf(where, p.merchant) ? `<img src="logos/${logoOf(where, p.merchant)}.png" alt="">` : ''}${esc(where)}` }) : ''}${kv('카드', cardTxt, { unknown: !R.card })}</div>`,
+      keep('확인 필요에 남기기'));
   }
   if (R.state === 'unknown') {
-    return `<section class="panel">${head}
-      <p class="verdict alert">${ICON.warn}앱에 없는 결제</p>
-      <h2 class="result-name alert">모르는 결제예요</h2>
-      <p class="explanation">앱에 적어 둔 결제 중에 맞는 게 없어요.${R.hint ? ` 찍힌 이름으로 보면 ${esc(R.hint)}예요.` : ''}</p>
-      <dl class="facts">${fact('카드', cardTxt, !R.card)}</dl>
-      ${canEdit() ? `<button type="button" class="primary result-action" data-act="newFrom">이 문자로 새 결제 넣기</button>` : askBtn('경영지원에 물어보기')}${more}</section>`;
+    return frame(`<span class="fd r">${ICON.warn}앱에 없는 결제</span>`,
+      `<div class="nm"><h2 class="name r result-name">모르는 결제예요</h2></div>
+       <p class="desc">앱에 적어 둔 결제 중에 맞는 게 없어요.${R.hint ? ` 찍힌 이름으로 보면 ${esc(R.hint)}예요.` : ''}</p>
+       ${slip()}<div class="kv">${kv('카드', cardTxt, { unknown: !R.card })}</div>`,
+      canEdit() ? `<button type="button" class="cta" data-act="newFrom">${ICON.plus}이 문자로 새 결제 넣기</button>` : keep('확인 필요에 남기기'));
   }
   // 찾았어요 · 여러 번째 · 비슷해요
   const monthChecks = S.data.checks.filter(c => c.payment_id === sub.id && c.status === '승인' && c.paid_date && c.paid_date.slice(0, 7) === (p.date || '').slice(0, 7) && (!R.card || c.card_id === R.card.id));
@@ -160,47 +175,49 @@ function resultPanel(R) {
   const usual = sub.cycle === 'usage'
     ? (R.range ? `약 ${money(R.range.min, sub.currency)}~${money(R.range.max, sub.currency)}` : '확인 전')
     : money(sub.amount, sub.currency, sub.approx);
-  let mid = '';
+  let mid = '', times = '';
   if (R.state === 'repeat') {
-    mid = `<p class="repeat-label">${p.date === iso(today()) ? '오늘' : '이날'} ${R.nth}번째${sub.cycle === 'usage' ? ` · ${esc(sub.name.replace(/ 광고$/, ''))} 결제 기준액 청구` : ''}</p>
-      <p class="explanation">${sub.cycle === 'usage' ? `광고비가 기준액(${esc(money(p.amount, p.currency))})만큼 찰 때마다 한 번씩 결제돼서 같은 금액이 여러 번 와요.` : '같은 금액이 같은 날 여러 번 왔어요.'}</p>`;
+    mid = `<span class="rep">${p.date === iso(today()) ? '오늘' : '이날'} ${R.nth}번째${sub.cycle === 'usage' ? ' · 결제 기준액 청구' : ''}</span>
+      <p class="desc">${sub.cycle === 'usage' ? `광고비가 기준액(${esc(money(p.amount, p.currency))})만큼 찰 때마다 한 번씩 결제돼서 같은 금액이 여러 번 와요.` : '같은 금액이 같은 날 여러 번 왔어요.'}</p>`;
+    times = `<div class="times">${R.times.map(t => `<span class="${t === p.time ? 'now' : ''}">${esc(dayText(p.date, t).split(') ')[1])}</span>`).join('')}</div>`;
   } else if (R.state === 'similar') {
     mid = `<p class="differ">그런데 ${esc(R.why)}</p>`;
   }
-  const facts = (R.state === 'repeat'
-    ? fact('이날 같은 금액', `${R.times.length}번 · 합계 ${money(R.dayTotal, p.currency)}`) + fact('온 시각', R.times.map(t => dayText(p.date, t).split(') ')[1]).join(', '))
-    : '') + (R.state === 'similar' ? fact('이번 금액', money(p.amount, p.currency)) + fact('평소 한 번에', usual) : '')
-    + fact('쓰는 곳', sub.team || '확인 전', !sub.team) + fact('누가 내나요', sub.business || '확인 전', !sub.business || sub.business === '확인 전')
-    + fact('카드', cardTxt, !R.card)
-    + (R.state !== 'repeat' && R.card && monthChecks.length > 0 ? fact('이번 달 이 카드로', `${monthChecks.length}번 · ${money(monthSum, p.currency)}`) : '')
-    + (R.state === 'found' ? fact('평소 한 번에', usual, usual === '확인 전') : '');
-  return `<section class="panel">${head}
-    <p class="verdict">${ICON.check}찾았어요</p>
-    <h2 class="result-name">${esc(sub.name)}</h2>${mid}
-    ${R.state !== 'repeat' && sub.explain ? `<p class="explanation">${esc(sub.explain)}</p>` : ''}
-    <dl class="facts">${facts}</dl>
-    ${R.state === 'similar' ? askBtn('경영지원에 물어보기') : `<button type="button" class="outline result-action" data-go="#/p/${sub.id}">자세히 보기</button>`}${more}</section>`;
+  const rows = (R.state === 'repeat' ? kv('이날 같은 금액', `${R.times.length}번 · 합계 ${money(R.dayTotal, p.currency)}`) : '')
+    + (R.state === 'similar' ? kv('평소 한 번에', usual) : '')
+    + kv('쓰는 곳', sub.team || '확인 전', { unknown: !sub.team }) + kv('누가 내나요', sub.business || '확인 전', { unknown: !sub.business || sub.business === '확인 전' })
+    + kv('카드', cardTxt, { unknown: !R.card })
+    + (R.state !== 'repeat' && R.card && monthChecks.length > 0 ? kv('이번 달 이 카드로', `${monthChecks.length}번 · ${money(monthSum, p.currency)}`) : '')
+    + (R.state === 'found' ? kv('평소 한 번에', usual, { unknown: usual === '확인 전' }) : '');
+  return frame(`<span class="fd">${ICON.check}찾았어요</span>`,
+    `<div class="nm">${logoTile(payLogo(sub), true)}<h2 class="name result-name">${esc(sub.name)}</h2></div>${mid}
+     ${R.state !== 'repeat' && sub.explain ? `<p class="desc">${esc(sub.explain)}</p>` : ''}
+     ${slip(times)}<div class="kv">${rows}</div>`,
+    R.state === 'similar' ? keep('확인 필요에 남기기') : `<button type="button" class="cta" data-go="#/p/${sub.id}">자세히 보기</button>`);
 }
 
 function renderHome() {
   const n = homeNumbers();
   const soon = n.soon[0];
   const days = soon ? Math.round((soon.d - today()) / 86400000) : 0;
-  const plus = Object.entries(n.other).map(([c, v]) => `+ ${money(v, c)}`).concat(n.hasAds ? ['+ 광고비'] : []).join(' ');
-  const body = checkPanel() + `
-    <button type="button" class="summary" data-go="#/list">
-      <span class="split"><span class="sub-label">${n.month}월에 나갈 돈</span><span class="sub">${today().getMonth() + 1}월 ${today().getDate()}일 기준</span></span>
-      <span class="summary-total"><strong class="total amount">약 ${man(n.krw)}</strong><span class="plus">${esc(plus)}</span></span>
-    </button>
-    ${soon ? `<button type="button" class="row" data-go="${n.soon.length > 1 ? '#/list?f=soon' : '#/p/' + soon.p.id}">
-      <span class="sub-label">${days === 0 ? '오늘' : days + '일 뒤'} 나갈 큰 돈${n.soon.length > 1 ? ` 외 ${n.soon.length - 1}건` : ''}</span>
-      <span class="split"><span class="row-label">${esc(soon.p.name)}</span><strong class="amount row-amount alert">${esc(soon.p.currency === 'KRW' ? man(+soon.p.amount) : money(soon.p.amount, soon.p.currency))}</strong></span></button>`
-    : `<div class="row"><span class="sub-label">곧 나갈 큰 돈</span><span class="row-label">${SOON_DAYS}일 안에 ${man(BIG)} 넘는 결제 없어요</span></div>`}
-    <button type="button" class="row" data-go="#/list?f=check">
-      <span class="sub-label">확인 필요</span>
-      <span class="split"><span class="row-label">${n.needs + n.unknown.filter(p => !p.needs_check).length}건${n.asked ? ` · 물어본 문자 ${n.asked}건` : ''}</span>${ICON.chev}</span></button>
-    ${S.store.mode === 'demo' ? '<p class="note">시험판 · 예시 데이터예요(진짜 결제 아님)</p>' : ''}`;
-  shell('', body, { tab: '#/' });
+  const extra = Object.entries(n.other).map(([c, v]) => `+ ${money(v, c)}`).concat(n.hasAds ? ['+ 광고비'] : []);
+  const big = man(n.krw), num = big.replace(/[^\d.,]/g, ''), unit = big.replace(/[\d.,]/g, '').trim();
+  const top = `<div class="top">${topPanel()}
+    <button type="button" class="big-wrap" data-go="#/list" style="display:block;width:100%">
+      <span class="mrow lab"><span>${n.month}월에 나갈 돈</span><span>${today().getMonth() + 1}월 ${today().getDate()}일 기준</span></span>
+      <span class="big amount"><span class="y">약</span><span class="n">${esc(num)}</span><span class="u">${esc(unit)}</span></span>
+    </button>${extra.length ? `<div class="ads">${extra.map(x => `<span class="ad">${esc(x)}</span>`).join('')}</div>` : ''}</div>`;
+  const nCheck = n.checkPays.length + n.asked.length;
+  const body = `<div class="home-sheet">
+    ${soon ? `<button type="button" class="soon" data-go="${n.soon.length > 1 ? '#/soon' : '#/p/' + soon.p.id}">${logoTile(payLogo(soon.p))}
+      <span class="t"><span>${days === 0 ? '오늘' : days + '일 뒤'} 나갈 큰 돈${n.soon.length > 1 ? ` 외 ${n.soon.length - 1}건` : ''}</span><b>${esc(soon.p.name)}</b></span>
+      <span class="amt">${esc(soon.p.currency === 'KRW' ? man(+soon.p.amount) : money(soon.p.amount, soon.p.currency))}</span></button>`
+    : `<div class="soon none"><span class="t"><span>곧 나갈 큰 돈</span><b>${SOON_DAYS}일 안에 ${man(BIG)} 넘는 결제 없어요</b></span></div>`}
+    <button type="button" class="chk" data-go="#/check"><span>확인 필요</span><span class="n">${nCheck}건${ICON.chev}</span></button>
+    ${S.store.mode === 'demo' ? '<p class="note">시험판 · 예시 데이터예요(진짜 결제 아님)</p>' : ''}</div>
+    ${S.result ? resultSheet(S.result) : ''}`;
+  shell(body, { tab: '#/', top });
+  if (S.result) { const bs = $('.bs'); bs && bs.focus && bs.setAttribute('tabindex', '-1'); bs && bs.focus(); }
 }
 
 // ---------- 문자 확인 ----------
@@ -221,11 +238,12 @@ async function checkTextInner(text, count) {
     const r = R.record;
     R.check = await S.store.addCheck({ paid_date: r.date, paid_time: r.time, merchant: r.merchant, amount: r.amount, currency: r.currency, country: r.country, status: r.status, card_id: r.card_id, payment_id: r.sub_id, state: r.state });
     if (!S.data.checks.some(c => c.id === R.check.id)) S.data.checks.unshift(R.check);
-    p.hadLast4 = !!p.last4; p.last4 = null; // 끝 네 자리는 여기서 버림
+    p.shownLast4 = p.last4 && !cardId ? p.last4 : null; p.last4 = null; // 문자 기록엔 안 남김(화면에 '어느 카드인지'만 잠깐)
     last = R;
   }
   last.count = count || all.length;
-  S.result = last; S.busy = false; S.paste = false; render();
+  S.result = last; S.busy = false; S.paste = false;
+  if ((location.hash || '#/') !== '#/') { location.hash = '#/'; } else render();
 }
 
 async function onImage(file) {
@@ -239,36 +257,48 @@ async function onImage(file) {
 }
 
 // ---------- 목록 ----------
+const GROUPS = [['1m', '매달', p => p.cycle === '1m'], ['long', '1년·6개월·2년', p => ['6m', '1y', '2y'].includes(p.cycle)], ['usage', '광고', p => p.cycle === 'usage']];
+function amountText(p) { return p.cycle === 'usage' ? (p.usual_max ? '한 번 ~' + money(p.usual_max, p.currency) : '쓰는 만큼') : money(p.amount, p.currency, p.approx); }
+function item({ p, d }, { mark = true } = {}) {
+  const meta = [p.team, p.business !== '확인 전' ? p.business : ''].filter(Boolean).join(' · ') || '쓰는 곳 확인 전';
+  return `<button type="button" class="it${p.active ? '' : ' off'}" data-go="#/p/${p.id}">${logoTile(payLogo(p))}
+    <span class="m"><b>${esc(p.name)}${mark && p.needs_check ? '<span class="tag">확인 필요</span>' : ''}</b><span>${esc(meta)}</span></span>
+    <span class="rt"><b class="amount">${esc(amountText(p))}</b><span>${!p.active ? '끝남' : d ? esc(dayText(iso(d))) : (p.cycle === 'usage' ? '광고' : '날짜 확인 전')}</span></span></button>`;
+}
+const byDate = (a, b) => (a.d ? +a.d : 9e15) - (b.d ? +b.d : 9e15);
 function renderList(q) {
-  const f = new URLSearchParams(q).get('f') || S.listFilter;
-  S.listFilter = f;
-  const t = today(), limit = new Date(t); limit.setDate(limit.getDate() + SOON_DAYS);
-  let rows = visible().map(p => ({ p, d: nextDate(p) }));
-  if (f === 'check') rows = rows.filter(x => x.p.active && (x.p.needs_check || x.p.amount == null));
-  else if (f === 'soon') rows = rows.filter(x => x.d && x.d >= t && x.d <= limit && (toKRW(x.p) || 0) >= BIG);
-  else if (f === 'ended') rows = rows.filter(x => !x.p.active);
-  else rows = rows.filter(x => x.p.active);
-  const groups = [['1m', '매달'], ['long', '1년 · 6개월 · 2년'], ['usage', '쓰는 만큼(광고)']];
-  const chip = (k, label) => `<button type="button" class="chip" data-filter="${k}" aria-pressed="${f === k}">${label}</button>`;
-  let body = `<div class="chips">${chip('all', '전체')}${chip('soon', '곧 나갈 큰 돈')}${chip('check', '확인 필요')}${chip('ended', '끝난 것')}</div>`;
-  for (const [g, label] of groups) {
-    const list = rows.filter(x => g === 'long' ? ['6m', '1y', '2y'].includes(x.p.cycle) : x.p.cycle === g)
-      .sort((a, b) => (a.d ? a.d - 0 : 9e15) - (b.d ? b.d - 0 : 9e15));
-    if (!list.length) continue;
-    body += `<h2 class="group-title">${label} <span class="sub">${list.length}건</span></h2>` + list.map(({ p, d }) => `
-      <button type="button" class="row" data-go="#/p/${p.id}">
-        <span class="split"><span class="row-label">${esc(p.name)}${p.needs_check ? '<span class="check-mark">확인 필요</span>' : ''}</span>
-        <strong class="amount row-amount">${p.cycle === 'usage' ? (p.usual_max ? '한 번 ' + money(p.usual_max, p.currency).replace(/^/, '~') : '쓰는 만큼') : esc(money(p.amount, p.currency, p.approx))}</strong></span>
-        <span class="split row-meta"><span class="sub">${esc([p.team, p.business !== '확인 전' ? p.business : ''].filter(Boolean).join(' · ') || '쓰는 곳 확인 전')}</span>
-        <span class="sub amount">${d ? esc(dayText(iso(d))) : (p.cycle === 'usage' ? '' : '날짜 확인 전')}</span></span>
-      </button>`).join('');
-  }
-  if (!rows.length) body += `<p class="note">여기에 맞는 결제가 없어요.</p>`;
-  body += canEdit() ? `<div style="margin:24px 16px 0"><button type="button" class="outline" data-go="#/cards">카드 · 결제 수단 설정</button></div>` : '';
-  body += S.store.mode === 'demo'
-    ? `<p class="note">시험판이에요 — 예시 데이터이고, 넣고 고친 것은 이 기기 안에만 저장돼요.</p><div style="margin:4px 16px 0"><button type="button" class="link" data-act="resetDemo">예시 데이터 처음으로 되돌리기</button></div>`
-    : `<div style="margin:12px 16px 0"><button type="button" class="link" data-act="logout">${esc(S.me.name)} · 로그아웃</button></div>`;
-  shell('', body, { tab: '#/list' });
+  const qf = new URLSearchParams(q).get('f');
+  if (qf && GROUPS.some(g => g[0] === qf)) S.listFilter = qf;
+  const f = S.listFilter;
+  const all = visible().map(p => ({ p, d: nextDate(p) }));
+  const tabs = GROUPS.map(([k, label, fn]) => `<button type="button" data-filter="${k}" aria-pressed="${f === k}">${label}<em>${all.filter(x => x.p.active && fn(x.p)).length}</em></button>`).join('');
+  const fn = GROUPS.find(g => g[0] === f)[2];
+  const live = all.filter(x => x.p.active && fn(x.p)).sort(byDate);
+  const ended = all.filter(x => !x.p.active && fn(x.p));
+  let body = `<div class="wl"><div class="lh"><span>다음 결제일 순</span><span>${live.length}건</span></div>
+    ${live.map(x => item(x)).join('') || '<p class="empty">여기에 맞는 결제가 없어요.</p>'}
+    ${ended.length ? `<button type="button" class="fold" data-act="fold" aria-expanded="${S.openEnded}"><span>끝난 것 ${ended.length}건</span>${ICON.down}</button>${S.openEnded ? ended.map(x => item(x, { mark: false })).join('') : ''}` : ''}
+    <div class="foot">${canEdit() ? `<button type="button" class="outline-b" data-go="#/cards">카드 · 결제 수단 설정</button>` : ''}
+    ${S.store.mode === 'demo'
+      ? `<p class="note" style="padding:8px 0 0">시험판이에요 — 예시 데이터이고, 넣고 고친 것은 이 기기 안에만 저장돼요.</p><button type="button" class="link" data-act="resetDemo">예시 데이터 처음으로 되돌리기</button>`
+      : `<button type="button" class="link" data-act="logout">로그아웃</button>`}</div></div>`;
+  shell(body, { tab: '#/list', top: `<nav class="ut" aria-label="주기">${tabs}</nav>` });
+}
+// 홈 카드에서 들어가는 목록 2개
+function renderSoon() {
+  const rows = soonList();
+  shell(`<div class="wl"><div class="lh"><span>${SOON_DAYS}일 안에 ${man(BIG)} 넘게 나가는 결제</span></div>${rows.map(x => item(x)).join('') || '<p class="empty">없어요.</p>'}</div>`,
+    { tab: '#/', head: { back: '#/', backLabel: '홈', title: `곧 나갈 큰 돈 ${rows.length}건` } });
+}
+function renderCheck() {
+  const pays = checkList().map(p => ({ p, d: nextDate(p) })).sort(byDate), asked = askedList();
+  shell(`<div class="wl">
+    ${pays.length ? `<div class="lh"><span>날짜·금액·사업자를 아직 모르는 결제</span></div>${pays.map(x => item(x, { mark: false })).join('')}` : ''}
+    ${asked.length ? `<div class="lh" style="margin-top:12px"><span>남겨 둔 문자</span><span>${asked.length}건</span></div>` + asked.map(c => `<div class="it">${logoTile(logoOf(c.merchant))}
+      <span class="m"><b>${esc(c.merchant || '찍힌 이름 없음')}</b><span>${esc(c.status === '승인' ? '앱과 다른 결제' : c.status || '')}</span></span>
+      <span class="rt"><b class="amount">${esc(c.amount != null ? money(c.amount, c.currency) : '')}</b><span>${esc(dayText(c.paid_date))}</span></span></div>`).join('') : ''}
+    ${!pays.length && !asked.length ? '<p class="empty">확인할 게 없어요.</p>' : ''}</div>`,
+    { tab: '#/', head: { back: '#/', backLabel: '홈', title: `확인 필요 ${pays.length + asked.length}건` } });
 }
 
 // ---------- 상세 ----------
@@ -276,37 +306,35 @@ async function renderDetail(id) {
   const p = S.data.payments.find(x => x.id === id);
   if (!p) return go('#/list');
   const d = nextDate(p);
-  const fact = (k, v, unknown) => `<div class="fact"><dt>${k}</dt><dd${unknown ? ' class="unknown"' : ''}>${esc(v)}</dd></div>`;
+  const kv = (k, v, unknown) => `<div class="r"><span class="k">${k}</span><span class="v${unknown ? ' n' : ''}">${esc(v)}</span></div>`;
   const checks = S.data.checks.filter(c => c.payment_id === id).slice(0, 5);
-  let body = `<div class="detail">
-    <h1 class="result-name">${esc(p.name)}${p.needs_check ? '<span class="check-mark">확인 필요</span>' : ''}</h1>
-    ${p.explain ? `<p class="explanation">${esc(p.explain)}</p>` : ''}
-    <dl class="facts">
-      ${fact('금액', p.cycle === 'usage' ? (p.usual_min != null ? `한 번 ${money(p.usual_min, p.currency)}~${money(p.usual_max, p.currency)}` : '쓰는 만큼') : money(p.amount, p.currency, p.approx), p.amount == null && p.cycle !== 'usage')}
-      ${fact('얼마나 자주', CYCLES[p.cycle])}
-      ${p.cycle !== 'usage' ? fact('다음 결제', d ? dayText(iso(d)) : '확인 전', !d) : ''}
-      ${fact('쓰는 곳', p.team || '확인 전', !p.team)}
-      ${fact('누가 내나요', p.business, p.business === '확인 전')}
-      ${fact('결제 수단', (p.card_ids || []).map(cardName).filter(Boolean).join(', ') || '확인 전', !(p.card_ids || []).length)}
-      ${fact('문자에 찍히는 이름', (p.aliases || []).join(', ') || '없음', !(p.aliases || []).length)}
-      ${p.memo ? fact('메모', p.memo) : ''}
-      ${!p.active ? fact('상태', '끝남' + (p.ended_on ? ` (${dayText(p.ended_on)})` : '')) : ''}
-    </dl>
-    <button type="button" class="primary result-action" data-go="#/edit/${p.id}">고치기</button>
-    ${checks.length ? `<h2 class="group-title" style="margin:24px 0 0">최근 문자</h2>` + checks.map(c => `<div class="log"><span class="split"><span>${esc(dayText(c.paid_date, c.paid_time))}</span><strong class="amount">${esc(money(c.amount, c.currency))}</strong></span></div>`).join('') : ''}
-    <section class="logs" id="logs"><h2 class="group-title" style="margin:0">고친 기록</h2><p class="sub">불러오는 중…</p></section>
-  </div>`;
-  shell(p.name, body, { tab: '#/list', back: '#/list' });
+  const body = `<div class="wl"><div class="kv">
+      ${kv('금액', p.cycle === 'usage' ? (p.usual_min != null ? `한 번 ${money(p.usual_min, p.currency)}~${money(p.usual_max, p.currency)}` : '쓰는 만큼') : money(p.amount, p.currency, p.approx), p.amount == null && p.cycle !== 'usage')}
+      ${kv('얼마나 자주', CYCLES[p.cycle])}
+      ${p.cycle !== 'usage' ? kv('다음 결제', d ? dayText(iso(d)) : '확인 전', !d) : ''}
+      ${kv('쓰는 곳', p.team || '확인 전', !p.team)}
+      ${kv('누가 내나요', p.business, p.business === '확인 전')}
+      ${kv('결제 수단', (p.card_ids || []).map(cardName).filter(Boolean).join(', ') || '확인 전', !(p.card_ids || []).length)}
+      ${kv('문자에 찍히는 이름', (p.aliases || []).join(', ') || '없음', !(p.aliases || []).length)}
+      ${p.memo ? kv('메모', p.memo) : ''}
+      ${!p.active ? kv('상태', '끝남' + (p.ended_on ? ` (${dayText(p.ended_on)})` : '')) : ''}
+      ${p.needs_check ? kv('확인', '확인 필요', true) : ''}
+    </div>
+    <button type="button" class="cta mt" data-go="#/edit/${p.id}">고치기</button>
+    ${checks.length ? `<h2 class="sec">최근 문자</h2>` + checks.map(c => `<div class="log"><div class="t"><span>${esc(dayText(c.paid_date, c.paid_time))}</span><b class="amount">${esc(money(c.amount, c.currency))}</b></div></div>`).join('') : ''}
+    <section id="logs"><h2 class="sec">고친 기록</h2><p class="note" style="padding:8px 0">불러오는 중…</p></section></div>`;
+  shell(body, { tab: '#/list', head: { back: '#/list', backLabel: '목록', titleHtml: `<div class="nm">${logoTile(payLogo(p), true)}<h1 class="result-name">${esc(p.name)}</h1></div>`, sub: p.explain } });
   const logs = await S.store.logs(id);
+  if (!$('#logs')) return;
   const LABEL = { name: '이름', amount: '금액', currency: '통화', pay_day: '결제일', next_date: '다음 결제', cycle: '주기', team: '쓰는 곳', business: '누가 내나', memo: '메모', needs_check: '확인 필요', active: '쓰는 중', aliases: '찍히는 이름', card_ids: '결제 수단', usual_min: '평소 최소', usual_max: '평소 최대', approx: '약', explain: '풀이', ended_on: '끝난 날' };
   const show = (k, v) => v == null || v === '' ? '빈칸' : k === 'card_ids' ? (v || []).map(cardName).join(', ') || '없음' : Array.isArray(v) ? v.join(', ') : typeof v === 'boolean' ? (v ? '예' : '아니오') : String(v);
-  $('#logs').innerHTML = `<h2 class="group-title" style="margin:0">고친 기록</h2>` + (logs.length ? logs.map(l => {
+  $('#logs').innerHTML = `<h2 class="sec">고친 기록</h2>` + (logs.length ? logs.map(l => {
     const when = new Date(l.at); const whenTxt = `${when.getMonth() + 1}월 ${when.getDate()}일 ${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`;
     let diff = '';
     if (l.action === '고치기' && l.before && l.after) diff = Object.keys(LABEL).filter(k => JSON.stringify(l.before[k]) !== JSON.stringify(l.after[k])).map(k => `${LABEL[k]}: ${esc(show(k, l.before[k]))} → ${esc(show(k, l.after[k]))}`).join('<br>');
-    return `<div class="log"><span class="split"><strong>${esc(l.who)} · ${esc(l.action)}</strong><span class="sub">${whenTxt}</span></span>${diff ? `<p class="log-diff">${diff}</p>` : ''}
+    return `<div class="log"><div class="t"><b>${esc(l.who)} · ${esc(l.action)}</b><span>${whenTxt}</span></div>${diff ? `<p class="log-diff">${diff}</p>` : ''}
       ${l.action === '고치기' && diff ? `<button type="button" class="link" data-undo="${l.id}">고치기 전으로 되돌리기</button>` : ''}</div>`;
-  }).join('') : '<p class="sub">아직 없어요</p>');
+  }).join('') : '<p class="note" style="padding:8px 0">아직 없어요</p>');
   $('#logs').onclick = async e => {
     const b = e.target.closest('[data-undo]'); if (!b) return;
     const l = logs.find(x => String(x.id) === b.dataset.undo);
@@ -322,47 +350,47 @@ function renderForm(id, prefill) {
   if (!p) return go('#/list');
   const opt = (list, v) => list.map(x => Array.isArray(x) ? `<option value="${x[0]}" ${x[0] === v ? 'selected' : ''}>${x[1]}</option>` : `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
   const cards = S.data.cards.filter(c => c.active || (p.card_ids || []).includes(c.id));
-  const body = `<form class="form" id="pform" novalidate>
-    <h1>${id ? '결제 고치기' : '새 결제 넣기'}</h1>
-    <div class="field"><label for="f_name">이름 <span class="required">(꼭)</span></label><input class="control" id="f_name" name="name" required value="${esc(p.name)}" placeholder="예: 슬랙 Pro"></div>
-    <div class="field"><label for="f_aliases">문자에 찍히는 이름</label><input class="control" id="f_aliases" name="aliases" value="${esc((p.aliases || []).join(', '))}" placeholder="예: FACEBK, TIKTOK ADS"><p class="sub" style="margin-top:6px">여러 개면 쉼표로 · 카드 문자에 나오는 영어 이름 앞부분</p></div>
-    <div class="field"><label for="f_explain">한 줄 풀이</label><input class="control" id="f_explain" name="explain" value="${esc(p.explain || '')}" placeholder="예: 직원 메신저 요금이에요"></div>
-    <div class="pair">
-      <div class="field"><label for="f_team">쓰는 팀</label><input class="control" id="f_team" name="team" value="${esc(p.team || '')}" placeholder="예: 디자인"></div>
-      <div class="field"><label for="f_biz">누가 내나(사업자)</label><select class="control" id="f_biz" name="business">${opt(BUSINESSES, p.business)}</select></div>
-    </div>
-    <div class="field"><span class="field-label">결제 수단</span><div class="checks">${cards.length ? cards.map(c => `<label class="check-line"><input type="checkbox" name="card_ids" value="${c.id}" ${(p.card_ids || []).includes(c.id) ? 'checked' : ''}>${esc(c.issuer + ' · ' + c.alias)}</label>`).join('') : '<p class="sub">카드 설정에서 먼저 넣어 주세요</p>'}</div></div>
-    <div class="pair">
-      <div class="field"><label for="f_cycle">주기</label><select class="control" id="f_cycle" name="cycle">${opt(Object.entries(CYCLES), p.cycle)}</select></div>
-      <div class="field" id="w_day"><label for="f_day">매달 결제일</label><input class="control" id="f_day" name="pay_day" type="number" inputmode="numeric" min="1" max="31" value="${esc(p.pay_day ?? '')}" placeholder="예: 3"></div>
-      <div class="field" id="w_next"><label for="f_next">다음 결제일</label><input class="control" id="f_next" name="next_date" type="date" value="${esc(p.next_date || '')}"></div>
-    </div>
-    <div class="field" id="w_amount"><label for="f_amount">금액</label><div class="money"><input class="control" id="f_amount" name="amount" inputmode="decimal" value="${esc(p.amount ?? '')}" placeholder="모르면 비움"><select class="control" name="currency" aria-label="통화">${opt(Object.entries(CUR), p.currency)}</select></div>
+  const chip = (type, name, value, label, on) => `<label><input type="${type}" name="${name}" value="${esc(value)}" ${on ? 'checked' : ''}><span class="ck">${ICON.check}</span>${esc(label)}</label>`;
+  const body = `<form class="wl" id="pform" novalidate>
+    <div class="f"><label for="f_name">이름<em>(꼭)</em></label><input class="in" id="f_name" name="name" required value="${esc(p.name)}" placeholder="예: 슬랙 Pro"></div>
+    <div class="f"><label for="f_aliases">문자에 찍히는 이름</label><input class="in" id="f_aliases" name="aliases" value="${esc((p.aliases || []).join(', '))}" placeholder="예: FACEBK, TIKTOK ADS"><p class="help">여러 개면 쉼표로 · 카드 문자에 나오는 영어 이름 앞부분</p></div>
+    <div class="f"><label for="f_explain">한 줄 풀이</label><input class="in" id="f_explain" name="explain" value="${esc(p.explain || '')}" placeholder="예: 직원 메신저 요금이에요"></div>
+    <div class="two"><div class="f"><label for="f_team">쓰는 팀</label><input class="in" id="f_team" name="team" value="${esc(p.team || '')}" placeholder="예: 디자인"></div>
+      <div class="f"><label for="f_biz">누가 내나(사업자)</label><select class="in" id="f_biz" name="business">${opt(BUSINESSES, p.business)}</select></div></div>
+    <fieldset class="f" style="border:0;padding:0;margin-inline:0"><legend class="fl" style="padding:0">결제 수단</legend><div class="chips">${cards.length ? cards.map(c => chip('checkbox', 'card_ids', c.id, cardName(c.id), (p.card_ids || []).includes(c.id))).join('') : '<p class="help">카드 설정에서 먼저 넣어 주세요</p>'}</div></fieldset>
+    <fieldset class="f" style="border:0;padding:0;margin-inline:0"><legend class="fl" style="padding:0">주기</legend><div class="chips">${Object.entries(CYCLES).map(([k, v]) => chip('radio', 'cycle', k, v, p.cycle === k)).join('')}</div></fieldset>
+    <div class="f" id="w_day"><label for="f_day">매달 결제일</label><input class="in" id="f_day" name="pay_day" type="number" inputmode="numeric" min="1" max="31" value="${esc(p.pay_day ?? '')}" placeholder="예: 3"></div>
+    <div class="f" id="w_next"><label for="f_next">다음 결제일</label><input class="in" id="f_next" name="next_date" type="date" value="${esc(p.next_date || '')}"></div>
+    <div class="f"><label for="f_cur">돈 단위</label><select class="in" id="f_cur" name="currency">${opt(Object.entries(CUR), p.currency)}</select></div>
+    <div class="f" id="w_amount"><label for="f_amount">금액</label><input class="in" id="f_amount" name="amount" inputmode="decimal" value="${esc(p.amount ?? '')}" placeholder="모르면 비움">
       <label class="check-line"><input type="checkbox" name="approx" ${p.approx ? 'checked' : ''}>대략 금액(달러 결제가 원화로 오는 등)</label></div>
-    <div class="field" id="w_usual"><span class="field-label">평소 한 번 금액(광고)</span><div class="pair"><input class="control" name="usual_min" inputmode="decimal" aria-label="가장 적게" value="${esc(p.usual_min ?? '')}" placeholder="가장 적게"><input class="control" name="usual_max" inputmode="decimal" aria-label="가장 많이" value="${esc(p.usual_max ?? '')}" placeholder="가장 많이"></div></div>
-    <div class="field"><label for="f_memo">메모</label><textarea class="control" id="f_memo" name="memo">${esc(p.memo || '')}</textarea></div>
-    <label class="check-line"><input type="checkbox" name="needs_check" ${p.needs_check ? 'checked' : ''}>확인 필요(경영지원이 맞춰 볼 것)</label>
+    <div class="f" id="w_usual"><span class="fl">평소 한 번 금액(광고)</span><div class="two"><input class="in" name="usual_min" inputmode="decimal" aria-label="가장 적게" value="${esc(p.usual_min ?? '')}" placeholder="가장 적게"><input class="in" name="usual_max" inputmode="decimal" aria-label="가장 많이" value="${esc(p.usual_max ?? '')}" placeholder="가장 많이"></div></div>
+    <div class="f"><label for="f_memo">메모</label><textarea class="in" id="f_memo" name="memo">${esc(p.memo || '')}</textarea></div>
+    <label class="check-line"><input type="checkbox" name="needs_check" ${p.needs_check ? 'checked' : ''}>확인 필요(나중에 맞춰 볼 것)</label>
     ${id ? `<label class="check-line"><input type="checkbox" name="ended" ${p.active ? '' : 'checked'}>이 결제는 끝났어요(해지)</label>` : ''}
-    <p class="error" id="ferr" hidden></p>
-    <div class="save-bar"><button type="submit" class="primary">${id ? '고친 내용 저장' : '넣기'}</button></div>
+    <p class="error" id="ferr" role="alert" hidden></p>
+    <div class="save"><button type="submit" class="cta">${id ? '고친 내용 저장' : '넣기'}</button></div>
   </form>`;
-  shell(id ? '고치기' : '넣기', body, { tab: '#/new', back: id ? '#/p/' + id : '' });
+  shell(body, { tab: '#/new', head: { back: id ? '#/p/' + id : '', backLabel: '상세', title: id ? '결제 고치기' : '새 결제 넣기' } });
   const f = $('#pform');
-  const sync = () => { const c = f.cycle.value; $('#w_day').hidden = c !== '1m'; $('#w_next').hidden = c === '1m' || c === 'usage'; $('#w_usual').hidden = c !== 'usage'; $('#w_amount').hidden = c === 'usage'; };
-  f.cycle.onchange = sync; sync();
+  const cyc = () => (f.querySelector('[name=cycle]:checked') || {}).value || '1m';
+  const sync = () => { const c = cyc(); $('#w_day').hidden = c !== '1m'; $('#w_next').hidden = c === '1m' || c === 'usage'; $('#w_usual').hidden = c !== 'usage'; $('#w_amount').hidden = c === 'usage'; };
+  f.onchange = e => { if (e.target.name === 'cycle') sync(); }; sync();
   f.onsubmit = async e => {
     e.preventDefault();
     const num = v => v === '' || v == null ? null : Number(String(v).replace(/[,\s원$]/g, ''));
+    const c = cyc();
     const row = {
       ...(id ? { id } : {}),
       name: f.name.value.trim(), aliases: f.aliases.value.split(/[,\n]/).map(s => s.trim()).filter(Boolean),
       explain: f.explain.value.trim() || null, team: f.team.value.trim() || null, business: f.business.value,
-      card_ids: [...f.querySelectorAll('[name=card_ids]:checked')].map(x => x.value), cycle: f.cycle.value,
-      pay_day: f.cycle.value === '1m' ? num(f.pay_day.value) : null, next_date: ['6m', '1y', '2y'].includes(f.cycle.value) ? (f.next_date.value || null) : null,
-      amount: f.cycle.value === 'usage' ? null : num(f.amount.value), currency: f.currency.value, approx: f.approx.checked,
-      usual_min: f.cycle.value === 'usage' ? num(f.usual_min.value) : null, usual_max: f.cycle.value === 'usage' ? num(f.usual_max.value) : null,
+      card_ids: [...f.querySelectorAll('[name=card_ids]:checked')].map(x => x.value), cycle: c,
+      pay_day: c === '1m' ? num(f.pay_day.value) : null, next_date: ['6m', '1y', '2y'].includes(c) ? (f.next_date.value || null) : null,
+      amount: c === 'usage' ? null : num(f.amount.value), currency: f.currency.value, approx: f.approx.checked,
+      usual_min: c === 'usage' ? num(f.usual_min.value) : null, usual_max: c === 'usage' ? num(f.usual_max.value) : null,
       memo: f.memo.value.trim() || null, needs_check: f.needs_check.checked,
     };
+    if (!id) row.active = true;
     if (id) { row.active = !f.ended.checked; if (!row.active && p.active) row.ended_on = iso(today()); if (row.active) row.ended_on = null; }
     const err = !row.name ? '이름을 넣어 주세요' : (row.pay_day != null && (row.pay_day < 1 || row.pay_day > 31 || !Number.isInteger(row.pay_day))) ? '결제일은 1~31' : [row.amount, row.usual_min, row.usual_max].some(v => v != null && (isNaN(v) || v < 0)) ? '금액은 숫자로 넣어 주세요' : '';
     if (err) { $('#ferr').textContent = err; $('#ferr').hidden = false; return; }
@@ -373,69 +401,72 @@ function renderForm(id, prefill) {
 
 // ---------- 카드 설정 ----------
 function renderCards() {
-  const body = `<div class="detail"><h1 style="margin-bottom:8px">카드 · 결제 수단</h1>
-    <p class="sub">끝 네 자리는 문자와 맞추는 데만 써요. 넣은 뒤엔 화면에 다시 안 보여요.</p></div>` +
-    S.data.cards.map(c => `<button type="button" class="row" data-go="#/card/${c.id}"><span class="split"><span class="row-label">${esc(c.issuer + ' · ' + c.alias)}${c.active ? '' : ' (안 씀)'}</span>${ICON.chev}</span>
-      <span class="sub">${esc(c.business)} · 끝 네 자리 ${S.data.last4Set.includes(c.id) ? '넣음' : '안 넣음'}</span></button>`).join('') +
-    `<div style="margin:16px"><button type="button" class="outline" data-go="#/card/new">카드 · 결제 수단 넣기</button></div>`;
-  shell('카드 설정', body, { tab: '#/list', back: '#/list' });
+  const body = `<div class="wl" style="padding-top:10px">` + S.data.cards.map((c, i) => `<button type="button" class="cardrow" data-go="#/card/${c.id}"><span class="mini ${c.issuer === '신한' ? 's' : ['', 'k'][i % 2]}"></span>
+      <span class="m"><b>${esc(cardName(c.id))}${c.active ? '' : ' (안 씀)'}</b><span>${esc(c.business)} · ${c.last4 ? '끝자리 넣음' : '끝자리 안 넣음'}</span></span>${ICON.chev}</button>`).join('') +
+    `<button type="button" class="outline-b mt" data-go="#/card/new">${ICON.plus}카드 · 결제 수단 넣기</button></div>`;
+  shell(body, { tab: '#/list', head: { back: '#/list', backLabel: '목록', title: '카드 · 결제 수단', sub: '끝자리(3~4자리)를 넣으면 문자에 찍힌 카드와 맞추고, 카드 이름 뒤에 같이 보여요.' } });
 }
 function renderCardForm(id) {
   const c = id ? S.data.cards.find(x => x.id === id) : { issuer: 'KB국민', business: '확인 전', alias: '', purpose: '', active: true };
   if (!c) return go('#/cards');
-  const has = id && S.data.last4Set.includes(id);
   const opt = (list, v) => list.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
-  const body = `<form class="form" id="cform" novalidate><h1>${id ? '카드 고치기' : '카드 넣기'}</h1>
-    <div class="pair"><div class="field"><label for="c_issuer">카드사</label><select class="control" id="c_issuer" name="issuer">${opt(ISSUERS, c.issuer)}</select></div>
-    <div class="field"><label for="c_biz">사업자</label><select class="control" id="c_biz" name="business">${opt(BUSINESSES, c.business)}</select></div></div>
-    <div class="field"><label for="c_alias">별칭 <span class="required">(꼭)</span></label><input class="control" id="c_alias" name="alias" value="${esc(c.alias)}" placeholder="예: 온닥터 고정지출"></div>
-    <div class="field"><label for="c_purpose">용도</label><input class="control" id="c_purpose" name="purpose" value="${esc(c.purpose || '')}" placeholder="예: 구독 결제"></div>
-    <div class="field"><label for="c_last4">끝 네 자리 ${has ? '(넣음)' : ''}</label><input class="control" id="c_last4" name="last4" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="${has ? '바꿀 때만 새로 입력' : '숫자 4자리'}">
-      <p class="sub" style="margin-top:6px">문자에 찍히는 네 자리 — 저장하면 화면에 다시 안 보여요</p>${has ? '<label class="check-line"><input type="checkbox" name="clear4">끝 네 자리 지우기</label>' : ''}</div>
+  const body = `<form class="wl" id="cform" novalidate>
+    <div class="two"><div class="f"><label for="c_issuer">카드사</label><select class="in" id="c_issuer" name="issuer">${opt(ISSUERS, c.issuer)}</select></div>
+    <div class="f"><label for="c_biz">사업자</label><select class="in" id="c_biz" name="business">${opt(BUSINESSES, c.business)}</select></div></div>
+    <div class="f"><label for="c_alias">별칭<em>(꼭)</em></label><input class="in" id="c_alias" name="alias" value="${esc(c.alias)}" placeholder="예: 온닥터 고정지출"></div>
+    <div class="f"><label for="c_purpose">용도</label><input class="in" id="c_purpose" name="purpose" value="${esc(c.purpose || '')}" placeholder="예: 구독 결제"></div>
+    <div class="f"><label for="c_last4">끝자리</label><input class="in" id="c_last4" name="last4" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(c.last4 || '')}" placeholder="숫자 3~4자리">
+      <p class="help">문자에 찍히는 카드 번호 끝 3~4자리 — 비우고 저장하면 지워져요</p></div>
     ${id ? `<label class="check-line"><input type="checkbox" name="off" ${c.active ? '' : 'checked'}>이제 안 쓰는 카드</label>` : ''}
-    <p class="error" id="cerr" hidden></p>
-    <div class="save-bar"><button type="submit" class="primary">저장</button></div></form>`;
-  shell(id ? '카드 고치기' : '카드 넣기', body, { tab: '#/list', back: '#/cards' });
+    <p class="error" id="cerr" role="alert" hidden></p>
+    <div class="save"><button type="submit" class="cta">저장</button></div></form>`;
+  shell(body, { tab: '#/list', head: { back: '#/cards', backLabel: '카드', title: id ? '카드 고치기' : '카드 넣기' } });
   const f = $('#cform');
   f.onsubmit = async e => {
     e.preventDefault();
     const l4 = f.last4.value.trim();
-    const err = !f.alias.value.trim() ? '별칭을 넣어 주세요' : (l4 && !/^\d{4}$/.test(l4)) ? '끝 네 자리는 숫자 4개' : '';
+    const err = !f.alias.value.trim() ? '별칭을 넣어 주세요' : (l4 && !/^\d{3,4}$/.test(l4)) ? '끝자리는 숫자 3~4자리' : '';
     if (err) { $('#cerr').textContent = err; $('#cerr').hidden = false; return; }
     const saved = await saveAndReload(async () => {
       const row = await S.store.saveCard({ ...(id ? { id } : {}), issuer: f.issuer.value, business: f.business.value, alias: f.alias.value.trim(), purpose: f.purpose.value.trim() || null, active: id ? !f.off.checked : true });
-      if (l4) await S.store.setLast4(row.id, l4); else if (f.clear4 && f.clear4.checked) await S.store.setLast4(row.id, '');
+      if (l4 !== (c.last4 || '')) await S.store.setLast4(row.id, l4);
       return row;
     });
-    f.last4.value = '';
     if (saved) { toast('저장했어요'); go('#/cards'); }
   };
 }
 
-// ---------- 로그인 ----------
+// ---------- 로그인(계정 하나 — 12-10 사용자 '사용자 통합': 번호 4칸만) ----------
 async function renderLogin() {
   const accounts = await S.store.accounts();
-  $('#app').innerHTML = `<div class="login"><h1>온닥터 콕핏</h1><p class="sub" style="margin-top:8px">누구세요?</p>
+  if (accounts.length === 1) return renderPin(accounts[0].login_id);
+  // 계정이 여럿일 때만(04 SQL 실행 전) 고르기
+  $('#app').innerHTML = `<div class="login">${ICON.ring(72)}<h1>온닥터 콕핏</h1><p class="pl">누구세요?</p>
     <div class="accounts">${accounts.map(a => `<button type="button" class="account" data-login="${esc(a.login_id)}">${esc(a.name)}</button>`).join('')}</div></div>`;
-  $('#app').onclick = e => { const b = e.target.closest('[data-login]'); if (b) renderPin(b.dataset.login, b.textContent); };
+  $('#app').onclick = e => { const b = e.target.closest('[data-login]'); if (b) renderPin(b.dataset.login, true); };
 }
-function renderPin(loginId, name) {
-  let pin = '';
+function renderPin(loginId, canBack) {
+  let pin = '', busy = false;
+  // 키패드는 한 번만 그리고, 점·안내만 바꿈(누를 때마다 다시 그리면 키보드 포커스가 사라짐)
+  $('#app').innerHTML = `<div class="login">${canBack ? `<button type="button" class="back" data-act="relogin" style="position:absolute;left:8px;top:8px">${ICON.back}<span>뒤로</span></button>` : ''}
+    ${ICON.ring(72)}<h1>온닥터 콕핏</h1><p class="pl">비밀번호 4자리</p>
+    <div class="pin-dots" role="img"></div><div class="msg" role="alert"></div>
+    <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<button type="button" class="key" data-k="${k}">${k}</button>`).join('')}<span></span><button type="button" class="key" data-k="0">0</button><button type="button" class="key" data-k="del" aria-label="지우기">${ICON.del}</button></div></div>`;
   const draw = (msg = '') => {
-    $('#app').innerHTML = `<div class="login"><button type="button" class="back" data-act="relogin">${ICON.back}<span>뒤로</span></button>
-      <h1 style="margin-top:8px">${esc(name)}</h1><p class="sub">숫자 4자리를 눌러 주세요</p>
-      <div class="pin-dots" aria-label="${pin.length}자리 입력">${[0, 1, 2, 3].map(i => `<span class="${i < pin.length ? 'on' : ''}"></span>`).join('')}</div>
-      <p class="error" role="alert" ${msg ? '' : 'hidden'}>${esc(msg)}</p>
-      <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `<button type="button" class="key" data-k="${k}">${k}</button>`).join('')}<span></span><button type="button" class="key" data-k="0">0</button><button type="button" class="key" data-k="del" aria-label="지우기">←</button></div></div>`;
+    const dots = $('.pin-dots'); dots.setAttribute('aria-label', `${pin.length}자리 입력`);
+    dots.innerHTML = [0, 1, 2, 3].map(i => `<span class="${i < pin.length ? 'on' : ''}"></span>`).join('');
+    $('.login .msg').innerHTML = msg ? `<span class="fd r error">${esc(msg)}</span>` : '';
   };
   draw();
   $('#app').onclick = async e => {
     if (e.target.closest('[data-act=relogin]')) return renderLogin();
-    const k = e.target.closest('[data-k]'); if (!k) return;
+    const k = e.target.closest('[data-k]'); if (!k || busy) return;
     pin = k.dataset.k === 'del' ? pin.slice(0, -1) : (pin + k.dataset.k).slice(0, 4);
     draw();
     if (pin.length < 4) return;
+    busy = true;
     const r = await S.store.login(loginId, pin).catch(err => ({ ok: false, reason: err.message }));
+    busy = false;
     if (r.ok) { $('#app').onclick = null; return start(); }
     pin = '';
     draw(r.reason === 'locked' ? `5번 틀려서 잠겼어요. ${Math.ceil((r.retry_seconds || 900) / 60)}분 뒤에 다시 해 주세요` : r.reason === 'wrong' ? `번호가 달라요${r.remaining != null ? ` (${r.remaining}번 더 틀리면 15분 잠김)` : ''}` : '로그인이 안 됐어요: ' + r.reason);
@@ -450,11 +481,12 @@ async function saveAndReload(fn) {
 function go(h) { if (location.hash === h) render(); else location.hash = h; }
 
 function bizSheet() {
-  const bg = document.createElement('div'); bg.className = 'sheet-bg';
-  bg.innerHTML = `<div class="sheet" role="dialog" aria-label="사업자 고르기"><h2>누가 내는 돈만 볼까요?</h2>
-    ${['', ...BUSINESSES].map(b => `<button type="button" class="row" data-b="${esc(b)}" aria-pressed="${S.biz === b}">${esc(b || '전체 사업자')}</button>`).join('')}</div>`;
-  bg.onclick = e => { const b = e.target.closest('[data-b]'); if (b) { S.biz = b.dataset.b; localStorage.setItem('cockpit-biz', S.biz); render(); } if (b || e.target === bg) bg.remove(); };
-  document.body.appendChild(bg);
+  const wrap = document.createElement('div'); wrap.dataset.sheet = '';
+  wrap.innerHTML = `<div class="dim" data-close></div><section class="bs" role="dialog" aria-modal="true" aria-label="사업자 고르기"><div class="grab"></div><h2>누가 내는 돈만 볼까요?</h2>
+    ${['', ...BUSINESSES].map(b => `<button type="button" class="biz-row" data-b="${esc(b)}" aria-pressed="${S.biz === b}"><span>${ICON.building(24)}${esc(b === '확인 전' ? '사업자 확인 전' : b || '전체 사업자')}</span>${S.biz === b ? ICON.check : ''}</button>`).join('')}<div class="pad"></div></section>`;
+  wrap.onclick = e => { const b = e.target.closest('[data-b]'); if (b) { S.biz = b.dataset.b; localStorage.setItem('cockpit-biz', S.biz); render(); } if (b || e.target.closest('[data-close]')) { wrap.remove(); $('[data-act=biz]')?.focus(); } };
+  document.body.appendChild(wrap);
+  wrap.querySelector('[aria-pressed=true]')?.focus();
 }
 
 function render() {
@@ -462,7 +494,9 @@ function render() {
   const [path, q = ''] = h.slice(1).split('?');
   window.scrollTo(0, 0);
   if (path === '/' || path === '') return renderHome();
-  if (path === '/list') return renderList(q);
+  if (path === '/list') { const f = new URLSearchParams(q).get('f'); if (f === 'soon' || f === 'check') { history.replaceState(null, '', '#/' + f); return f === 'soon' ? renderSoon() : renderCheck(); } return renderList(q); }
+  if (path === '/soon') return renderSoon();
+  if (path === '/check') return renderCheck();
   if (path === '/new') { const pre = S.prefill; S.prefill = null; return renderForm(null, pre); }
   if (path === '/cards') return canEdit() ? renderCards() : go('#/list');
   let m;
@@ -473,24 +507,28 @@ function render() {
 }
 
 document.addEventListener('click', e => {
-  const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go); return; }
-  const fl = e.target.closest('[data-filter]'); if (fl) { go('#/list?f=' + fl.dataset.filter); return; }
+  const g = e.target.closest('[data-go]'); if (g) { if (S.result && !g.closest('.bs') && g.dataset.go !== '#/') S.result = null; go(g.dataset.go); return; }
+  const fl = e.target.closest('[data-filter]'); if (fl) { S.openEnded = false; go('#/list?f=' + fl.dataset.filter); return; }
   const a = e.target.closest('[data-act]'); if (!a || !S.me) return;
   const act = a.dataset.act;
   if (act === 'biz') bizSheet();
   if (act === 'pick') { import('./ocr.js').then(m => m.warmUp()); $('#pick').click(); }
   if (act === 'paste') { S.paste = true; render(); $('#pasteText') && $('#pasteText').focus(); }
+  if (act === 'pasteCancel') { S.paste = false; render(); }
   if (act === 'pasteGo') { const t = $('#pasteText').value; S.busy = '읽고 있어요'; render(); checkText(t); }
-  if (act === 'clear') { S.result = null; render(); }
-  if (act === 'ask' && S.result && S.result.check) { S.store.askCheck(S.result.check.id).then(() => { S.result.check.asked_at = new Date().toISOString(); const c = S.data.checks.find(x => x.id === S.result.check.id); if (c) c.asked_at = S.result.check.asked_at; render(); }); }
+  if (act === 'clear') { S.result = null; render(); $('[data-act=pick]')?.focus(); }
+  if (act === 'fold') { S.openEnded = !S.openEnded; render(); }
+  if (act === 'ask' && S.result && S.result.check) { const id = S.result.check.id; S.store.askCheck(id).then(() => { const at = new Date().toISOString(); const c = S.data.checks.find(x => x.id === id); if (c) c.asked_at = at; if (S.result && S.result.check && S.result.check.id === id) S.result.check.asked_at = at; render(); }).catch(err => toast('남기지 못했어요: ' + err.message)); }
   if (act === 'newFrom' && S.result) {
     const p = S.result.parsed;
     S.prefill = { name: S.result.hint || p.merchant || '', aliases: [merchantKey(p.merchant) ? p.merchant.split('*')[0].replace(/^\([A-Z]{2}\)/, '').trim() : ''].filter(Boolean), amount: p.amount, currency: p.currency || 'KRW', card_ids: S.result.card ? [S.result.card.id] : [], needs_check: true };
+    S.result = null;
     go('#/new');
   }
   if (act === 'resetDemo') { if (confirm('넣고 고친 것을 지우고 예시 데이터를 처음으로 되돌릴까요?')) { S.store.reset(); location.reload(); } }
   if (act === 'logout') { if (confirm('로그아웃할까요? 다음에 숫자 4자리를 다시 눌러야 해요')) S.store.logout().then(() => location.reload()); }
 });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const sh = document.querySelector('[data-sheet]'); if (sh) { sh.remove(); $('[data-act=biz]')?.focus(); } else if (S.result) { S.result = null; render(); $('[data-act=pick]')?.focus(); } });
 document.addEventListener('change', e => { if (e.target.id === 'pick') { const f = e.target.files[0]; e.target.value = ''; onImage(f); } });
 window.addEventListener('hashchange', () => S.me && render());
 
@@ -508,7 +546,7 @@ async function takeShared() {
 async function start() {
   const shared = await takeShared(); // 맡겨 둔 공유는 로그인 전이라도 먼저 꺼내 지움(메모리에만)
   S.store = makeStore();
-  if (!S.store) { $('#app').innerHTML = '<div class="login"><h1>온닥터 콕핏</h1><p class="note">아직 연결 준비 중이에요.</p></div>'; return; }
+  if (!S.store) { $('#app').innerHTML = `<div class="login">${ICON.ring(72)}<h1>온닥터 콕핏</h1><p class="pl">아직 연결 준비 중이에요.</p></div>`; return; }
   S.me = await S.store.session().catch(() => null);
   if (!S.me) return renderLogin();
   $('#app').onclick = null;

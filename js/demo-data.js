@@ -16,7 +16,7 @@ export function demoData() {
       { id: 'dp3', name: '메신저 구독(예시)', aliases: ['SLACK'], explain: '직원 메신저 요금이에요.', team: '전체', business: '온닥터', card_ids: ['dc2'], cycle: '1m', pay_day: 3, amount: 150000, approx: true, currency: 'KRW', active: true },
       { id: 'dp4', name: '디자인 도구(예시)', aliases: ['FIGMA'], explain: '디자인 도구 요금이에요.', team: '디자인', business: '온닥터', card_ids: ['dc2'], cycle: '1m', pay_day: 7, amount: 100000, approx: true, currency: 'KRW', active: true },
       { id: 'dp5', name: 'AI 도구(예시)', aliases: ['OPENAI', 'CHATGPT'], explain: 'AI 도구 요금이에요.', team: '마케팅', business: '확인 전', card_ids: [], cycle: '1m', pay_day: 26, amount: 29000, currency: 'KRW', active: true },
-      { id: 'dp6', name: '영상 편집 도구(예시)', aliases: ['CAPCUT'], explain: '영상 편집 도구 구독이에요.', team: '', business: '온닥터', card_ids: ['dc2'], cycle: '1m', pay_day: 29, amount: 49000, currency: 'KRW', needs_check: true, active: true },
+      { id: 'dp6', name: '영상 편집 도구(예시)', aliases: ['ADOBE PREMIERE', 'PREMIERE'], explain: '영상 편집 프로그램 구독이에요.', team: '', business: '온닥터', card_ids: ['dc2'], cycle: '1m', pay_day: 29, amount: 49000, currency: 'KRW', needs_check: true, active: true },
       { id: 'dp7', name: '보험료(예시)', aliases: [], team: '병원', business: '확인 전', card_ids: [], cycle: '1m', pay_day: null, amount: null, currency: 'KRW', needs_check: true, active: true },
       { id: 'dp8', name: '디자인 프로그램 1년(예시)', aliases: ['ADOBE'], explain: '디자인 프로그램 1년 요금이에요.', team: '디자인', business: '온닥터', card_ids: ['dc2'], cycle: '1y', next_date: d(9), amount: 2000000, currency: 'KRW', active: true },
       { id: 'dp9', name: '오피스 6개월(예시)', aliases: ['MICROSOFT', 'MSFT'], team: '', business: '온닥터', card_ids: ['dc2'], cycle: '6m', next_date: d(40), amount: 20.99, currency: 'USD', active: true },
