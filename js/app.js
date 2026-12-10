@@ -266,7 +266,7 @@ function renderList(q) {
   if (!rows.length) body += `<p class="note">여기에 맞는 결제가 없어요.</p>`;
   body += canEdit() ? `<div style="margin:24px 16px 0"><button type="button" class="outline" data-go="#/cards">카드 · 결제 수단 설정</button></div>` : '';
   body += S.store.mode === 'demo'
-    ? `<p class="note">시험판이에요 — 예시 데이터이고, 넣고 고친 것은 이 폰 안에만 저장돼요.</p><div style="margin:4px 16px 0"><button type="button" class="link" data-act="resetDemo">예시 데이터 처음으로 되돌리기</button></div>`
+    ? `<p class="note">시험판이에요 — 예시 데이터이고, 넣고 고친 것은 이 기기 안에만 저장돼요.</p><div style="margin:4px 16px 0"><button type="button" class="link" data-act="resetDemo">예시 데이터 처음으로 되돌리기</button></div>`
     : `<div style="margin:12px 16px 0"><button type="button" class="link" data-act="logout">${esc(S.me.name)} · 로그아웃</button></div>`;
   shell('', body, { tab: '#/list' });
 }
