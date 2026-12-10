@@ -376,7 +376,7 @@ function renderCards() {
   const body = `<div class="detail"><h1 style="margin-bottom:8px">카드 · 결제 수단</h1>
     <p class="sub">끝 네 자리는 문자와 맞추는 데만 써요. 넣은 뒤엔 화면에 다시 안 보여요.</p></div>` +
     S.data.cards.map(c => `<button type="button" class="row" data-go="#/card/${c.id}"><span class="split"><span class="row-label">${esc(c.issuer + ' · ' + c.alias)}${c.active ? '' : ' (안 씀)'}</span>${ICON.chev}</span>
-      <span class="sub">${esc(c.business)} · 끝 네 자리 ${S.data.last4Set.includes(c.id) ? '넣음' : '<b class="alert">안 넣음</b>'}</span></button>`).join('') +
+      <span class="sub">${esc(c.business)} · 끝 네 자리 ${S.data.last4Set.includes(c.id) ? '넣음' : '안 넣음'}</span></button>`).join('') +
     `<div style="margin:16px"><button type="button" class="outline" data-go="#/card/new">카드 · 결제 수단 넣기</button></div>`;
   shell('카드 설정', body, { tab: '#/list', back: '#/list' });
 }
