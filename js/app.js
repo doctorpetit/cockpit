@@ -523,7 +523,7 @@ async function renderAdForm(id, q) {
     <div class="f"><label for="a_login">로그인 아이디<em>(꼭)</em></label><input class="in" id="a_login" name="login_name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" value="${esc(a.login_name || '')}" placeholder="예: @핸들 · 이메일 · 계정 이름">
       <p class="help">목록·결과에 이 이름으로 보여요</p></div>
     <div class="f"><label for="a_pw">비밀번호</label><input class="in" id="a_pw" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="200"${vs.public_jwk ? '' : ' disabled'} placeholder="${saved ? '저장됨 — 바꿀 때만 새로 넣기' : '넣으면 폰에서 잠가서 저장해요'}">
-      <p class="help">${vs.demo ? '시험판에서는 비밀번호를 넣지 않아요' : !vs.public_jwk ? (isAdmin() ? '먼저 \'비밀번호 보관\'에서 열람 비밀번호를 정해 주세요' : '대표가 열람 비밀번호를 정하면 넣을 수 있어요') : '넣은 뒤엔 다시 볼 수 없어요 — 대표만 열람 비밀번호로 봐요'}</p>
+      <p class="help">${vs.demo ? '시험판에서는 비밀번호를 넣지 않아요' : !vs.public_jwk ? (isAdmin() ? '먼저 \'비밀번호 보관\'에서 열람 비밀번호를 정해 주세요' : '관리자가 열람 비밀번호를 정하면 넣을 수 있어요') : '넣은 뒤엔 다시 볼 수 없어요 — 열람 비밀번호를 아는 관리자만 봐요'}</p>
       ${saved && isAdmin() ? `<div class="pwview" id="pwview"><button type="button" class="outline-b" data-act="pwshow">비밀번호 보기</button></div>` : ''}
       ${saved && isAdmin() ? `<label class="check-line"><input type="checkbox" name="secret_clear">저장된 비밀번호 지우기</label>` : ''}</div>
     <div class="f"><label for="a_mfa">2단계 인증</label><select class="in" id="a_mfa" name="mfa_method"><option value="" ${a.mfa_method ? '' : 'selected'}>고르세요</option>${opt(Object.entries(MFA), a.mfa_method)}</select></div>
@@ -546,7 +546,7 @@ async function renderAdForm(id, q) {
     ${id ? `<label class="check-line"><input type="checkbox" name="off" ${a.active ? '' : 'checked'}>이제 안 쓰는 계정</label>` : ''}
     <p class="error" id="aerr" role="alert" hidden></p>
     <div class="save"><button type="submit" class="cta">저장</button></div></form>`;
-  shell(body, { tab: '#/list', head: { back: '#/ads', backLabel: '광고 계정', title: id ? '계정 고치기' : '계정 넣기', sub: '비밀번호는 폰에서 잠가서 저장해요 — 대표만 열어 봐요' } });
+  shell(body, { tab: '#/list', head: { back: '#/ads', backLabel: '광고 계정', title: id ? '계정 고치기' : '계정 넣기', sub: '비밀번호는 폰에서 잠가서 저장해요 — 열람 비밀번호를 아는 관리자만 봐요' } });
   const f = $('#aform');
   // 광고 계정 고르기는 메타(인스타·페이스북)만 — 다른 곳은 아직 연결 전이라 '나중에'만
   const syncAcc = () => {
@@ -650,7 +650,7 @@ async function renderVault() {
     <div class="lh" style="margin-top:28px"><span>비밀번호 연 기록</span><span>최근 ${views.length}번</span></div>
     ${views.length ? `<div class="kv">${views.map(v => `<div class="r"><span class="k">${esc(when(v.at))}</span><span class="v">${esc(v.who)} · ${esc(accName(v.ad_account_id))}</span></div>`).join('')}</div>` : '<p class="empty">아직 연 기록이 없어요.</p>'}
     ${vs.demo ? '' : `<div class="save"><button type="submit" class="cta">${has ? '바꾸기' : '정하기'}</button></div>`}</form>`;
-  shell(body, { tab: '#/list', head: { back: '#/ads', backLabel: '광고 계정', title: '비밀번호 보관', sub: '보기는 관리자만 · 열 때마다 기록이 남아요' } });
+  shell(body, { tab: '#/list', head: { back: '#/ads', backLabel: '광고 계정', title: '비밀번호 보관', sub: '열람 비밀번호를 아는 관리자만 봐요 · 열 때마다 기록이 남아요' } });
   const f = $('#vform'), mode = () => (f.querySelector('[name=mode]:checked') || {}).value || 'new';
   f.onchange = e => { if (e.target.name === 'mode') { $('#v_oldwrap').hidden = mode() === 'reset'; $('#v_resetwrap').hidden = mode() !== 'reset'; f.querySelector('.cta').textContent = mode() === 'reset' ? '새로 정하기' : '바꾸기'; } };
   f.onsubmit = async e => {
