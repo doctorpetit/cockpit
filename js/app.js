@@ -1,6 +1,6 @@
 // 온닥터 콕핏 화면 — 홈(문자 확인) · 목록 · 상세 · 넣기/고치기 · 카드 설정 · 광고 계정 · 로그인
 import { parseAll } from './parse.js';
-import { matchAds, adLine, AD_PLATFORMS } from './adMatch.js';
+import { matchAds, adLine, adName, AD_PLATFORMS, AD_CHANNELS, channelPlatform } from './adMatch.js';
 import { matchSms, merchantKey } from './match.js';
 import { makeStore } from './store.js';
 
@@ -76,7 +76,7 @@ const adResults = () => matchAds(S.data.checks, S.data.adCharges || [], S.data.a
 const agoText = at => { const m = Math.round((Date.now() - Date.parse(at)) / 60e3); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 48 * 60 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
 function adText(r) { // 결과 화면 '광고 계정' 한 줄 → [글자, 확인 필요 여부]
   if (!r) return null;
-  const who = a => `${a.name || a.account_id}${a.owner_name ? `(담당 ${a.owner_name})` : ''}`;
+  const who = a => `${adName(a)}${a.owner_name ? `(담당 ${a.owner_name})` : ''}`;
   if (r.state === 'matched') return [adLine(r.account), false];
   if (r.state === 'ambiguous') return [`확인 필요${r.why ? `(${r.why})` : ''} — 후보: ${r.candidates.map(who).join(', ')}`, true];
   if (r.state === 'waiting') return ['메타 결제 내역을 기다리는 중이에요(10분마다 가져와요)', true];
@@ -471,39 +471,52 @@ function renderAds() {
   const groups = Object.entries(AD_PLATFORMS).filter(([k]) => list.some(a => a.platform === k) || k === 'meta');
   const row = a => {
     const seen = seenOf(a.platform);
-    const st = seen == null ? '' : seen.some(x => x.account_id === a.account_id) ? `${AD_PLATFORMS[a.platform]}에서 보여요` : `${AD_PLATFORMS[a.platform]}에서 안 보여요`;
-    const meta = [a.owner_name ? '담당 ' + a.owner_name : '담당 확인 전', a.business !== '확인 전' ? a.business : '', (a.card_ids || []).map(cardName).filter(Boolean)[0] || ''].filter(Boolean).join(' · ');
-    return `<button type="button" class="cardrow${a.active ? '' : ' off'}" data-go="#/ad/${a.id}"><span class="m"><b>${esc(a.name)}${a.active ? '' : ' (안 씀)'}${a.needs_check ? '<span class="tag">확인 필요</span>' : ''}</b><span>${esc(meta)}</span>${st ? `<span>${esc(st)}</span>` : ''}</span>${ICON.chev}</button>`;
+    const conn = !a.account_id ? '광고 계정 연결 전' : `광고 계정 ${a.name || 'ID ' + a.account_id}` + (seen == null ? '' : seen.some(x => x.account_id === a.account_id) ? ` · ${AD_PLATFORMS[a.platform]}에서 보여요` : ` · ${AD_PLATFORMS[a.platform]}에서 안 보여요`);
+    const meta = [AD_CHANNELS[a.channel] || '', a.owner_name ? '담당 ' + a.owner_name : '담당 확인 전', a.business !== '확인 전' ? a.business : '', (a.card_ids || []).map(cardName).filter(Boolean)[0] || ''].filter(Boolean).join(' · ');
+    return `<button type="button" class="cardrow${a.active ? '' : ' off'}" data-go="#/ad/${a.id}"><span class="m"><b>${esc(adName(a))}${a.active ? '' : ' (안 씀)'}${a.needs_check ? '<span class="tag">확인 필요</span>' : ''}</b><span>${esc(meta)}</span><span>${esc(conn)}</span></span>${ICON.chev}</button>`;
   };
   const body = `<div class="wl" style="padding-top:10px">` + groups.map(([k, label]) => {
     const mine = list.filter(a => a.platform === k);
     const seen = seenOf(k) || [];
     const fresh = seen.filter(x => !list.some(a => a.platform === k && a.account_id === x.account_id));
-    return `<div class="lh"><span>${label}</span><span>${mine.length}개</span></div>${syncLine(k)}
-      ${mine.map(row).join('') || '<p class="empty">아직 등록한 광고 계정이 없어요.</p>'}
-      ${fresh.length ? `<h2 class="sec">${label}에서 보이는데 등록 안 한 계정 ${fresh.length}개</h2>` + fresh.map(x => `<button type="button" class="cardrow" data-go="#/ad/new?p=${k}&acc=${encodeURIComponent(x.account_id)}"><span class="m"><b>${esc(x.name || x.account_id)}</b><span>ID ${esc(x.account_id)} · 눌러서 등록</span></span>${ICON.chev}</button>`).join('') : ''}`;
-  }).join('') + `<button type="button" class="outline-b mt" data-go="#/ad/new">${ICON.plus}광고 계정 넣기</button></div>`;
-  shell(body, { tab: '#/list', head: { back: '#/list', backLabel: '목록', title: '광고 계정', sub: '광고 계정마다 한 번 넣어 두면, 카드 문자가 왔을 때 어느 광고 계정 결제인지 맞춰 드려요. 비밀번호는 넣지 않아요.' } });
+    return `<div class="lh"><span>${k === 'meta' ? '메타(인스타그램·페이스북)' : label}</span><span>${mine.length}개</span></div>${syncLine(k)}
+      ${mine.map(row).join('') || '<p class="empty">아직 등록한 계정이 없어요.</p>'}
+      ${fresh.length ? `<h2 class="sec">${label}에서 보이는데 등록 안 한 광고 계정 ${fresh.length}개</h2>` + fresh.map(x => `<button type="button" class="cardrow" data-go="#/ad/new?acc=${encodeURIComponent(x.account_id)}"><span class="m"><b>${esc(x.name || x.account_id)}</b><span>눌러서 등록</span></span>${ICON.chev}</button>`).join('') : ''}`;
+  }).join('') + `<button type="button" class="outline-b mt" data-go="#/ad/new">${ICON.plus}계정 넣기</button></div>`;
+  shell(body, { tab: '#/list', head: { back: '#/list', backLabel: '목록', title: '광고 계정', sub: '계정마다 한 번 넣어 두면, 카드 문자가 왔을 때 어느 계정 결제인지 맞춰 드려요. 비밀번호는 넣지 않아요.' } });
 }
+// 넣기·고치기(12-11 사용자 고침): ① 맨 위 '어떤 계정' ② 로그인 아이디(사람이 알아보는 이름) ③ 광고 계정은 메타 목록에서 이름으로 고름(숫자 안 침, 연결 전엔 '나중에')
 function renderAdForm(id, q) {
-  const seen = (lastRun(q.get('p') || 'meta', true) || {}).seen || [];
-  const pre = !id && q.get('acc') ? seen.find(x => x.account_id === q.get('acc')) : null;
-  const a = id ? (S.data.adAccounts || []).find(x => x.id === id)
-    : { platform: q.get('p') || 'meta', account_id: pre ? pre.account_id : '', name: pre ? pre.name : '', currency: pre && CUR[pre.currency] ? pre.currency : 'KRW', business: '확인 전', card_ids: [], pay_method: 'threshold', active: true };
+  const list = S.data.adAccounts || [];
+  const seen = (lastRun('meta', true) || {}).seen || [];
+  const a = id ? list.find(x => x.id === id)
+    : { channel: '', login_name: '', account_id: q.get('acc') && seen.some(x => x.account_id === q.get('acc')) ? q.get('acc') : null, currency: 'KRW', business: '확인 전', card_ids: [], pay_method: 'threshold', active: true };
   if (!a) return go('#/ads');
+  const locked = !!(id && a.account_id); // 연결한 광고 계정 ID·결제 묶음은 못 바꿈(DB 트리거도 막음)
+  const pre = !locked && a.account_id ? seen.find(x => x.account_id === a.account_id) : null;
+  if (pre && CUR[pre.currency] && !id) a.currency = pre.currency;
   const opt = (list, v) => list.map(x => Array.isArray(x) ? `<option value="${x[0]}" ${x[0] === v ? 'selected' : ''}>${esc(x[1])}</option>` : `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
   const chip = (type, name, value, label, on) => `<label><input type="${type}" name="${name}" value="${esc(value)}" ${on ? 'checked' : ''}><span class="ck">${ICON.check}</span>${esc(label)}</label>`;
   const cards = S.data.cards.filter(c => c.active || (a.card_ids || []).includes(c.id));
+  const chans = Object.entries(AD_CHANNELS).filter(([k]) => !locked || channelPlatform(k) === a.platform);
+  const free = seen.filter(x => !list.some(y => y.platform === 'meta' && y.account_id === x.account_id && y.id !== id));
+  const dup = new Set(free.map(x => x.name).filter((n, i, all) => all.indexOf(n) !== i)); // 같은 이름이 둘이면 ID 끝 4자리를 붙여 구분
+  const accLabel = x => `${x.name || '이름 없음'}${dup.has(x.name) || !x.name ? ` (ID ··${String(x.account_id).slice(-4)})` : ''}`;
+  const accField = locked
+    ? `<div class="f"><span class="fl">광고 계정</span><p class="in ro">${esc(a.name || '이름 없음')}</p><p class="help">연결한 광고 계정은 바꿀 수 없어요 — 다른 계정이면 새로 넣고 이건 '안 씀'으로</p></div>`
+    : `<div class="f"><label for="a_acc">광고 계정</label><select class="in" id="a_acc" name="account_id"><option value="">나중에(연결 전)</option>${free.map(x => `<option value="${esc(x.account_id)}" ${x.account_id === a.account_id ? 'selected' : ''}>${esc(accLabel(x))}</option>`).join('')}</select>
+      <p class="help" id="a_acc_help"></p></div>`;
   const body = `<form class="wl" id="aform" novalidate>
-    <div class="two"><div class="f"><label for="a_pf">플랫폼</label><select class="in" id="a_pf" name="platform"${id ? ' disabled' : ''}>${opt(Object.entries(AD_PLATFORMS), a.platform)}</select></div>
-      <div class="f"><label for="a_biz">사업자</label><select class="in" id="a_biz" name="business">${opt(BUSINESSES, a.business)}</select></div></div>
-    <div class="f"><label for="a_id">광고 계정 ID<em>(꼭)</em></label><input class="in" id="a_id" name="account_id" inputmode="numeric" autocomplete="off" value="${esc(a.account_id)}" placeholder="예: 123456789012345"${id ? ' readonly' : ''}>
-      <p class="help">${id ? '등록한 ID는 바꿀 수 없어요 — 다른 계정이면 새로 넣고 이건 \'안 씀\'으로' : '메타 광고 관리자 주소의 act= 뒤 숫자 · act_ 는 빼도 돼요'}</p></div>
-    <div class="f"><label for="a_name">광고 계정 이름<em>(꼭)</em></label><input class="in" id="a_name" name="name" value="${esc(a.name)}" placeholder="예: 화장품 국내"></div>
+    <div class="f"><label for="a_ch">어떤 계정<em>(꼭)</em></label><select class="in" id="a_ch" name="channel">${a.channel ? '' : '<option value="" selected>고르세요</option>'}${opt(chans, a.channel)}</select>
+      <p class="help">인스타그램·페이스북은 둘 다 메타 결제로 맞춰요</p></div>
+    <div class="f"><label for="a_login">로그인 아이디<em>(꼭)</em></label><input class="in" id="a_login" name="login_name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" value="${esc(a.login_name || '')}" placeholder="예: @핸들 · 이메일 · 계정 이름">
+      <p class="help">목록·결과에 이 이름으로 보여요 · 비밀번호는 넣지 않아요</p></div>
+    ${accField}
+    <div class="two"><div class="f"><label for="a_biz">사업자</label><select class="in" id="a_biz" name="business">${opt(BUSINESSES, a.business)}</select></div>
+      <div class="f"><label for="a_brand">브랜드</label><input class="in" id="a_brand" name="brand" value="${esc(a.brand || '')}" placeholder="예: 닥터쁘띠"></div></div>
     <div class="f"><label for="a_bm">비즈니스 관리자 이름</label><input class="in" id="a_bm" name="bm_name" value="${esc(a.bm_name || '')}" placeholder="예: 온닥터"></div>
     <div class="two"><div class="f"><label for="a_owner">담당자</label><input class="in" id="a_owner" name="owner_name" value="${esc(a.owner_name || '')}" placeholder="이름"></div>
-      <div class="f"><label for="a_brand">브랜드</label><input class="in" id="a_brand" name="brand" value="${esc(a.brand || '')}" placeholder="예: 닥터쁘띠"></div></div>
-    <div class="f"><label for="a_team">팀</label><input class="in" id="a_team" name="team" value="${esc(a.team || '')}" placeholder="예: 글로벌"></div>
+      <div class="f"><label for="a_team">팀</label><input class="in" id="a_team" name="team" value="${esc(a.team || '')}" placeholder="예: 글로벌"></div></div>
     <fieldset class="f" style="border:0;padding:0;margin-inline:0"><legend class="fl" style="padding:0">결제 카드</legend><div class="chips">${cards.length ? cards.map(c => chip('checkbox', 'card_ids', c.id, cardName(c.id), (a.card_ids || []).includes(c.id))).join('') : '<p class="help">카드 설정에서 먼저 넣어 주세요</p>'}</div>
       <p class="help">끝자리는 카드 설정에 넣은 것을 써요</p></fieldset>
     <fieldset class="f" style="border:0;padding:0;margin-inline:0"><legend class="fl" style="padding:0">결제 방식</legend><div class="chips">${Object.entries(PAY_METHODS).map(([k, v]) => chip('radio', 'pay_method', k, v, a.pay_method === k)).join('')}</div></fieldset>
@@ -512,26 +525,40 @@ function renderAdForm(id, q) {
     <div class="f"><span class="fl">예산(선택)</span><div class="two"><input class="in" name="budget_daily" inputmode="decimal" aria-label="하루 예산" value="${esc(a.budget_daily ?? '')}" placeholder="하루"><input class="in" name="budget_monthly" inputmode="decimal" aria-label="한 달 예산" value="${esc(a.budget_monthly ?? '')}" placeholder="한 달"></div></div>
     <div class="f"><label for="a_memo">메모</label><textarea class="in" id="a_memo" name="memo">${esc(a.memo || '')}</textarea></div>
     <label class="check-line"><input type="checkbox" name="needs_check" ${a.needs_check ? 'checked' : ''}>확인 필요(나중에 맞춰 볼 것)</label>
-    ${id ? `<label class="check-line"><input type="checkbox" name="off" ${a.active ? '' : 'checked'}>이제 안 쓰는 광고 계정</label>` : ''}
+    ${id ? `<label class="check-line"><input type="checkbox" name="off" ${a.active ? '' : 'checked'}>이제 안 쓰는 계정</label>` : ''}
     <p class="error" id="aerr" role="alert" hidden></p>
     <div class="save"><button type="submit" class="cta">저장</button></div></form>`;
-  shell(body, { tab: '#/list', head: { back: '#/ads', backLabel: '광고 계정', title: id ? '광고 계정 고치기' : '광고 계정 넣기', sub: '비밀번호·로그인 정보는 넣지 않아요' } });
+  shell(body, { tab: '#/list', head: { back: '#/ads', backLabel: '광고 계정', title: id ? '계정 고치기' : '계정 넣기', sub: '비밀번호는 넣지 않아요' } });
   const f = $('#aform');
+  // 광고 계정 고르기는 메타(인스타·페이스북)만 — 다른 곳은 아직 연결 전이라 '나중에'만
+  const syncAcc = () => {
+    if (locked) return;
+    const meta = channelPlatform(f.channel.value) === 'meta' || !f.channel.value;
+    f.account_id.disabled = !meta; if (!meta) f.account_id.value = '';
+    const nm = AD_CHANNELS[f.channel.value] || '', eun = nm && (nm.charCodeAt(nm.length - 1) - 0xAC00) % 28 ? '은' : '는'; // 받침 있으면 '은'
+    $('#a_acc_help').textContent = !meta ? `${nm}${eun} 아직 연결 전이에요 — 나중에 골라요`
+      : !seen.length ? '메타 연결 전이에요 — 연결되면 여기서 이름으로 골라요'
+      : free.length ? '메타에서 보이는 광고 계정 — 이름으로 골라요' : '메타에서 보이는 광고 계정이 모두 등록돼 있어요';
+  };
+  syncAcc();
+  f.channel.onchange = syncAcc;
+  if (!locked) f.account_id.onchange = () => { const x = seen.find(s => s.account_id === f.account_id.value); if (x && CUR[x.currency]) f.currency.value = x.currency; };
   f.onsubmit = async e => {
     e.preventDefault();
     const num = v => v === '' || v == null ? null : Number(String(v).replace(/[,\s원$]/g, ''));
-    const accId = f.account_id.value.trim().replace(/^act_?/i, '');
+    const accId = locked ? a.account_id : f.account_id.value || null;
+    const pick = accId ? seen.find(x => x.account_id === accId) : null;
     const row = {
-      ...(id ? { id } : { platform: f.platform.value, account_id: accId }), name: f.name.value.trim(), bm_name: f.bm_name.value.trim() || null,
+      ...(id ? { id } : {}), channel: f.channel.value, platform: channelPlatform(f.channel.value), login_name: f.login_name.value.trim(),
+      ...(locked ? {} : { account_id: accId, name: pick ? pick.name || null : accId ? a.name || null : null }), bm_name: f.bm_name.value.trim() || null,
       business: f.business.value, brand: f.brand.value.trim() || null, owner_name: f.owner_name.value.trim() || null, team: f.team.value.trim() || null,
       card_ids: [...f.querySelectorAll('[name=card_ids]:checked')].map(x => x.value), pay_method: (f.querySelector('[name=pay_method]:checked') || {}).value || null,
       pay_amount: num(f.pay_amount.value), currency: f.currency.value, budget_daily: num(f.budget_daily.value), budget_monthly: num(f.budget_monthly.value),
       memo: f.memo.value.trim() || null, needs_check: f.needs_check.checked, active: id ? !f.off.checked : true,
     };
-    const err = !accId ? '광고 계정 ID를 넣어 주세요'
-      : (id ? a.platform : row.platform) === 'meta' && !/^\d{5,25}$/.test(accId) ? '메타 광고 계정 ID는 숫자예요'
-      : !/^[0-9A-Za-z_-]{3,40}$/.test(accId) ? '광고 계정 ID는 영문·숫자 3~40자'
-      : !row.name ? '광고 계정 이름을 넣어 주세요'
+    if (id) delete row.platform; // 결제 묶음은 DB가 channel로 정함(고치기 칸에 없음)
+    const err = !row.channel ? '어떤 계정인지 골라 주세요'
+      : !row.login_name ? '로그인 아이디(계정 이름·이메일·@핸들)를 넣어 주세요'
       : [row.pay_amount, row.budget_daily, row.budget_monthly].some(v => v != null && (isNaN(v) || v < 0)) ? '금액은 숫자로 넣어 주세요' : '';
     if (err) { $('#aerr').textContent = err; $('#aerr').hidden = false; return; }
     const saved = await saveAndReload(() => S.store.saveAdAccount(row));

@@ -37,7 +37,7 @@ function fakeStore(F, persist = () => {}) {
     async saveAdAccount(a) {
       F.adAccounts = F.adAccounts || [];
       if (a.id) { const i = F.adAccounts.findIndex(x => x.id === a.id); const before = F.adAccounts[i]; F.adAccounts[i] = { ...before, ...a, updated_by: F.me.name, updated_at: new Date().toISOString() }; log('ad_accounts', a.id, '고치기', before, F.adAccounts[i]); return F.adAccounts[i]; }
-      if (F.adAccounts.some(x => x.platform === a.platform && x.account_id === a.account_id)) throw new Error('이미 등록한 광고 계정이에요');
+      if (a.account_id && F.adAccounts.some(x => x.platform === a.platform && x.account_id === a.account_id)) throw new Error('이미 등록한 광고 계정이에요');
       const row = { ...a, id: id(), updated_by: F.me.name, updated_at: new Date().toISOString() }; F.adAccounts.push(row); log('ad_accounts', row.id, '넣기', null, row); return row;
     },
     async setLast4(cardId, last4) { const c = F.cards.find(x => x.id === cardId); c.last4 = last4 || null; log('cards', cardId, '끝자리', null, { '끝자리': last4 ? '넣음' : '지움' }); },
@@ -91,7 +91,7 @@ function dbStore() {
         sb.from('cockpit_cards').select('*').order('sort_order').order('alias').then(ok),
         sb.from('cockpit_sms_checks').select('*').order('created_at', { ascending: false }).limit(300).then(ok),
         sb.rpc('cockpit_card_last4s').then(r => r.error ? [] : r.data), // 05 SQL 실행 전엔 함수가 없음 → 끝자리 없이 그대로
-        opt(sb.from('cockpit_ad_accounts').select('*').order('platform').order('sort_order').order('name')),
+        opt(sb.from('cockpit_ad_accounts').select('*').order('platform').order('sort_order').order('login_name')),
         opt(sb.from('cockpit_ad_charges').select('*').gte('charged_at', since).order('charged_at', { ascending: false }).limit(2000)),
         opt(sb.from('cockpit_sync_runs').select('platform,at,ok,inserted,error,seen').order('at', { ascending: false }).limit(20)),
       ]);

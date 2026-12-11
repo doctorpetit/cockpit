@@ -3,6 +3,10 @@
 // 허용 폭(시각 10분·넓힌 36시간·기다림 15분)은 첫 2주 실제 차이를 재서 다시 정함(문서 5-3)
 
 export const AD_PLATFORMS = { meta: '메타', tiktok: '틱톡', google: '구글', amazon: '아마존', etc: '기타' };
+// 어떤 계정(12-11 사용자 '셀렉트박스로') → 결제 묶음: 인스타·페이스북은 둘 다 메타 결제(DB 트리거와 같은 규칙)
+export const AD_CHANNELS = { instagram: '인스타그램', facebook: '페이스북', amazon: '아마존', tiktok: '틱톡', google: '구글', etc: '기타' };
+export const channelPlatform = ch => (ch === 'instagram' || ch === 'facebook' ? 'meta' : ch);
+export const adName = a => a.login_name || a.name || a.account_id || '이름 없음'; // 사람이 알아보는 이름
 const NEAR = 10 * 60e3, WIDE = 36 * 3600e3, WAIT = 15 * 60e3;
 
 // 문자에 찍힌 이름 → 플랫폼(지금은 메타만 맞춤 — 다른 곳은 API가 붙으면 여기 한 줄)
@@ -82,7 +86,7 @@ export function matchAds(checks, charges, accounts, lastFetched = {}) {
     if (ids.length > 1) { res('ambiguous', { candidates: ids.map(id => acc.get(id)) }); continue; }
     if (x.cardOff) { res('ambiguous', { why: '등록한 카드와 달라요', candidates: accountsOf(x.cardOff).map(id => acc.get(id)) }); continue; }
     const mineAcc = accounts.filter(a => a.platform === x.platform && a.active !== false);
-    if (!mineAcc.length || isNaN(last)) { res('off'); continue; }
+    if (!mineAcc.some(a => a.account_id) || isNaN(last)) { res('off'); continue; }
     if (last < x.t + WAIT) { res('waiting'); continue; }
     // 없음: 그 카드를 쓰는 계정 → 기준액(또는 + 부가세 10%)이 문자 금액과 같은 계정을 위로
     const useCard = a => !x.c.card_id || !(a.card_ids || []).length || a.card_ids.includes(x.c.card_id);
@@ -94,5 +98,5 @@ export function matchAds(checks, charges, accounts, lastFetched = {}) {
 
 // 결과 화면 한 줄: '메타 · ○○ 광고 계정 · 담당 ○○ · 사업자'
 export function adLine(a) {
-  return [AD_PLATFORMS[a.platform] || a.platform, a.name || a.account_id, a.owner_name ? '담당 ' + a.owner_name : '', a.business && a.business !== '확인 전' ? a.business : ''].filter(Boolean).join(' · ');
+  return [AD_CHANNELS[a.channel] || AD_PLATFORMS[a.platform] || a.platform, adName(a), a.owner_name ? '담당 ' + a.owner_name : '', a.business && a.business !== '확인 전' ? a.business : ''].filter(Boolean).join(' · ');
 }
