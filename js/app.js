@@ -1,6 +1,7 @@
 // 온닥터 콕핏 화면 — 홈(문자 확인) · 목록 · 상세 · 넣기/고치기 · 카드 설정 · 광고 계정 · 로그인
 import { parseAll } from './parse.js';
 import { matchAds, adLine, adName, AD_PLATFORMS, AD_CHANNELS, channelPlatform } from './adMatch.js';
+import * as Box from './secretBox.js';
 import { matchSms, merchantKey } from './match.js';
 import { makeStore } from './store.js';
 
@@ -465,7 +466,13 @@ function syncLine(platform) {
   const failed = !last.ok ? ` · 마지막 가져오기 실패${last.error ? `(${esc(last.error)})` : ''}` : '';
   return `<p class="note${stale ? ' warn-t' : ''}">${name} 결제 내역 ${ok ? `${agoText(ok.at)} 기준` : '아직 못 가져왔어요'}${stale && ok ? ' — 1시간 넘게 안 들어와요' : ''}${failed}</p>`;
 }
-function renderAds() {
+const MFA = { sms: '문자', app: '인증 앱', email: '이메일', none: '없음', etc: '기타' };
+const isAdmin = () => S.me && S.me.role === 'admin';
+// 시험판(이 폰에만 저장)에서는 비밀번호 보관을 끔 — 실제 비밀번호가 폰 저장소에 남지 않게(검토 12-11)
+const vaultStatus = () => S.store.mode === 'demo' ? Promise.resolve({ public_jwk: null, saved: [], demo: true }) : S.store.secretStatus().catch(() => ({ public_jwk: null, saved: [] }));
+const mfaText = a => a.mfa_method ? `2단계 ${MFA[a.mfa_method]}${a.mfa_holder ? ' · ' + a.mfa_holder : ''}${a.mfa_phone_last4 ? '\u00A0··' + a.mfa_phone_last4 : ''}` : '';
+async function renderAds() {
+  const vs = await vaultStatus();
   const list = S.data.adAccounts || [];
   const seenOf = p => { const r = lastRun(p, true); return r ? r.seen || [] : null; };
   const groups = Object.entries(AD_PLATFORMS).filter(([k]) => list.some(a => a.platform === k) || k === 'meta');
@@ -473,7 +480,8 @@ function renderAds() {
     const seen = seenOf(a.platform);
     const conn = !a.account_id ? '광고 계정 연결 전' : `광고 계정 ${a.name || 'ID ' + a.account_id}` + (seen == null ? '' : seen.some(x => x.account_id === a.account_id) ? ` · ${AD_PLATFORMS[a.platform]}에서 보여요` : ` · ${AD_PLATFORMS[a.platform]}에서 안 보여요`);
     const meta = [AD_CHANNELS[a.channel] || '', a.owner_name ? '담당 ' + a.owner_name : '담당 확인 전', a.business !== '확인 전' ? a.business : '', (a.card_ids || []).map(cardName).filter(Boolean)[0] || ''].filter(Boolean).join(' · ');
-    return `<button type="button" class="cardrow${a.active ? '' : ' off'}" data-go="#/ad/${a.id}"><span class="m"><b>${esc(adName(a))}${a.active ? '' : ' (안 씀)'}${a.needs_check ? '<span class="tag">확인 필요</span>' : ''}</b><span>${esc(meta)}</span><span>${esc(conn)}</span></span>${ICON.chev}</button>`;
+    const sec = [vs.saved.includes(a.id) ? '비밀번호 ••••' : '비밀번호 안 넣음', mfaText(a)].filter(Boolean).join(' · ');
+    return `<button type="button" class="cardrow${a.active ? '' : ' off'}" data-go="#/ad/${a.id}"><span class="m"><b>${esc(adName(a))}${a.active ? '' : ' (안 씀)'}${a.needs_check ? '<span class="tag">확인 필요</span>' : ''}</b><span>${esc(meta)}</span><span>${esc(sec)}</span><span>${esc(conn)}</span></span>${ICON.chev}</button>`;
   };
   const body = `<div class="wl" style="padding-top:10px">` + groups.map(([k, label]) => {
     const mine = list.filter(a => a.platform === k);
@@ -482,17 +490,20 @@ function renderAds() {
     return `<div class="lh"><span>${k === 'meta' ? '메타(인스타그램·페이스북)' : label}</span><span>${mine.length}개</span></div>${syncLine(k)}
       ${mine.map(row).join('') || '<p class="empty">아직 등록한 계정이 없어요.</p>'}
       ${fresh.length ? `<h2 class="sec">${label}에서 보이는데 등록 안 한 광고 계정 ${fresh.length}개</h2>` + fresh.map(x => `<button type="button" class="cardrow" data-go="#/ad/new?acc=${encodeURIComponent(x.account_id)}"><span class="m"><b>${esc(x.name || x.account_id)}</b><span>눌러서 등록</span></span>${ICON.chev}</button>`).join('') : ''}`;
-  }).join('') + `<button type="button" class="outline-b mt" data-go="#/ad/new">${ICON.plus}계정 넣기</button></div>`;
-  shell(body, { tab: '#/list', head: { back: '#/list', backLabel: '목록', title: '광고 계정', sub: '계정마다 한 번 넣어 두면, 카드 문자가 왔을 때 어느 계정 결제인지 맞춰 드려요. 비밀번호는 넣지 않아요.' } });
+  }).join('') + `<button type="button" class="outline-b mt" data-go="#/ad/new">${ICON.plus}계정 넣기</button>`
+    + (isAdmin() ? `<button type="button" class="outline-b mt" data-go="#/vault">비밀번호 보관 · 본 기록</button>` : '') + `</div>`;
+  shell(body, { tab: '#/list', head: { back: '#/list', backLabel: '목록', title: '광고 계정', sub: '계정마다 한 번 넣어 두면, 카드 문자가 왔을 때 어느 계정 결제인지 맞춰 드려요. 비밀번호는 잠가서 저장해요.' } });
 }
 // 넣기·고치기(12-11 사용자 고침): ① 맨 위 '어떤 계정' ② 로그인 아이디(사람이 알아보는 이름) ③ 광고 계정은 메타 목록에서 이름으로 고름(숫자 안 침, 연결 전엔 '나중에')
-function renderAdForm(id, q) {
+async function renderAdForm(id, q) {
+  const vs = await vaultStatus();
   const list = S.data.adAccounts || [];
   const seen = (lastRun('meta', true) || {}).seen || [];
   const a = id ? list.find(x => x.id === id)
     : { channel: '', login_name: '', account_id: q.get('acc') && seen.some(x => x.account_id === q.get('acc')) ? q.get('acc') : null, currency: 'KRW', business: '확인 전', card_ids: [], pay_method: 'threshold', active: true };
   if (!a) return go('#/ads');
-  const locked = !!(id && a.account_id); // 연결한 광고 계정 ID·결제 묶음은 못 바꿈(DB 트리거도 막음)
+  const locked = !!(id && a.account_id);
+  const saved = !!id && vs.saved.includes(id); // 연결한 광고 계정 ID·결제 묶음은 못 바꿈(DB 트리거도 막음)
   const pre = !locked && a.account_id ? seen.find(x => x.account_id === a.account_id) : null;
   if (pre && CUR[pre.currency] && !id) a.currency = pre.currency;
   const opt = (list, v) => list.map(x => Array.isArray(x) ? `<option value="${x[0]}" ${x[0] === v ? 'selected' : ''}>${esc(x[1])}</option>` : `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
@@ -510,7 +521,14 @@ function renderAdForm(id, q) {
     <div class="f"><label for="a_ch">어떤 계정<em>(꼭)</em></label><select class="in" id="a_ch" name="channel">${a.channel ? '' : '<option value="" selected>고르세요</option>'}${opt(chans, a.channel)}</select>
       <p class="help">인스타그램·페이스북은 둘 다 메타 결제로 맞춰요</p></div>
     <div class="f"><label for="a_login">로그인 아이디<em>(꼭)</em></label><input class="in" id="a_login" name="login_name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" value="${esc(a.login_name || '')}" placeholder="예: @핸들 · 이메일 · 계정 이름">
-      <p class="help">목록·결과에 이 이름으로 보여요 · 비밀번호는 넣지 않아요</p></div>
+      <p class="help">목록·결과에 이 이름으로 보여요</p></div>
+    <div class="f"><label for="a_pw">비밀번호</label><input class="in" id="a_pw" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="200"${vs.public_jwk ? '' : ' disabled'} placeholder="${saved ? '저장됨 — 바꿀 때만 새로 넣기' : '넣으면 폰에서 잠가서 저장해요'}">
+      <p class="help">${vs.demo ? '시험판에서는 비밀번호를 넣지 않아요' : !vs.public_jwk ? (isAdmin() ? '먼저 \'비밀번호 보관\'에서 열람 비밀번호를 정해 주세요' : '대표가 열람 비밀번호를 정하면 넣을 수 있어요') : '넣은 뒤엔 다시 볼 수 없어요 — 대표만 열람 비밀번호로 봐요'}</p>
+      ${saved && isAdmin() ? `<div class="pwview" id="pwview"><button type="button" class="outline-b" data-act="pwshow">비밀번호 보기</button></div>` : ''}
+      ${saved && isAdmin() ? `<label class="check-line"><input type="checkbox" name="secret_clear">저장된 비밀번호 지우기</label>` : ''}</div>
+    <div class="f"><label for="a_mfa">2단계 인증</label><select class="in" id="a_mfa" name="mfa_method"><option value="" ${a.mfa_method ? '' : 'selected'}>고르세요</option>${opt(Object.entries(MFA), a.mfa_method)}</select></div>
+    <div class="two"><div class="f"><label for="a_mfah">인증 받는 사람</label><input class="in" id="a_mfah" name="mfa_holder" maxlength="40" value="${esc(a.mfa_holder || '')}" placeholder="이름"></div>
+      <div class="f"><label for="a_mfap">폰 끝 4자리</label><input class="in" id="a_mfap" name="mfa_phone_last4" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(a.mfa_phone_last4 || '')}" placeholder="예: 1234"></div></div>
     ${accField}
     <div class="two"><div class="f"><label for="a_biz">사업자</label><select class="in" id="a_biz" name="business">${opt(BUSINESSES, a.business)}</select></div>
       <div class="f"><label for="a_brand">브랜드</label><input class="in" id="a_brand" name="brand" value="${esc(a.brand || '')}" placeholder="예: 닥터쁘띠"></div></div>
@@ -528,7 +546,7 @@ function renderAdForm(id, q) {
     ${id ? `<label class="check-line"><input type="checkbox" name="off" ${a.active ? '' : 'checked'}>이제 안 쓰는 계정</label>` : ''}
     <p class="error" id="aerr" role="alert" hidden></p>
     <div class="save"><button type="submit" class="cta">저장</button></div></form>`;
-  shell(body, { tab: '#/list', head: { back: '#/ads', backLabel: '광고 계정', title: id ? '계정 고치기' : '계정 넣기', sub: '비밀번호는 넣지 않아요' } });
+  shell(body, { tab: '#/list', head: { back: '#/ads', backLabel: '광고 계정', title: id ? '계정 고치기' : '계정 넣기', sub: '비밀번호는 폰에서 잠가서 저장해요 — 대표만 열어 봐요' } });
   const f = $('#aform');
   // 광고 계정 고르기는 메타(인스타·페이스북)만 — 다른 곳은 아직 연결 전이라 '나중에'만
   const syncAcc = () => {
@@ -542,6 +560,7 @@ function renderAdForm(id, q) {
   };
   syncAcc();
   f.channel.onchange = syncAcc;
+  if (saved && isAdmin()) $('#pwview').onclick = e => { if (e.target.closest('[data-act=pwshow]')) showSecret(id, $('#pwview')); };
   if (!locked) f.account_id.onchange = () => { const x = seen.find(s => s.account_id === f.account_id.value); if (x && CUR[x.currency]) f.currency.value = x.currency; };
   f.onsubmit = async e => {
     e.preventDefault();
@@ -555,14 +574,103 @@ function renderAdForm(id, q) {
       card_ids: [...f.querySelectorAll('[name=card_ids]:checked')].map(x => x.value), pay_method: (f.querySelector('[name=pay_method]:checked') || {}).value || null,
       pay_amount: num(f.pay_amount.value), currency: f.currency.value, budget_daily: num(f.budget_daily.value), budget_monthly: num(f.budget_monthly.value),
       memo: f.memo.value.trim() || null, needs_check: f.needs_check.checked, active: id ? !f.off.checked : true,
+      mfa_method: f.mfa_method.value || null, mfa_holder: f.mfa_holder.value.trim() || null, mfa_phone_last4: f.mfa_phone_last4.value.trim() || null,
     };
-    if (id) delete row.platform; // 결제 묶음은 DB가 channel로 정함(고치기 칸에 없음)
+    if (id) delete row.platform;
+    const secret = $('#a_pw').value, clear = !!(f.secret_clear && f.secret_clear.checked); // 결제 묶음은 DB가 channel로 정함(고치기 칸에 없음)
     const err = !row.channel ? '어떤 계정인지 골라 주세요'
       : !row.login_name ? '로그인 아이디(계정 이름·이메일·@핸들)를 넣어 주세요'
+      : row.mfa_phone_last4 && !/^\d{4}$/.test(row.mfa_phone_last4) ? '폰 끝 4자리는 숫자 4개예요'
+      : secret && secret.length > 200 ? '비밀번호가 너무 길어요(200자까지)'
       : [row.pay_amount, row.budget_daily, row.budget_monthly].some(v => v != null && (isNaN(v) || v < 0)) ? '금액은 숫자로 넣어 주세요' : '';
     if (err) { $('#aerr').textContent = err; $('#aerr').hidden = false; return; }
-    const saved = await saveAndReload(() => S.store.saveAdAccount(row));
-    if (saved) { toast('저장했어요'); go('#/ads'); }
+    // 계정 저장 → (넣었으면) 폰에서 잠근 상자만 보냄 · 입력칸은 바로 비움 · 비밀번호만 실패하면 그렇게 알림
+    $('#a_pw').value = '';
+    const done = await saveAndReload(() => S.store.saveAdAccount(row));
+    if (!done) return;
+    if (secret || clear) {
+      try {
+        if (secret) await S.store.secretPut(done.id, await Box.seal(vs.public_jwk, done.id, secret), vs.kid);
+        else await S.store.secretPut(done.id, null);
+      } catch (er) { toast('계정은 저장됐어요 — 비밀번호는 안 됐어요: ' + er.message); go('#/ad/' + done.id); return; }
+    }
+    toast('저장했어요'); go('#/ads');
+  };
+}
+
+// ---------- 비밀번호 보기·열람 비밀번호(관리자만) — 열린 개인 열쇠는 이 화면 메모리에만, 5분 또는 앱을 나가면 지움 ----------
+const VAULT_TTL = 5 * 60e3;
+function vaultKey() { if (S.vaultKey && Date.now() - S.vaultKey.at >= VAULT_TTL) S.vaultKey = null; return S.vaultKey ? S.vaultKey.key : null; }
+// 열린 값·열쇠 지우기(앱을 나갈 때 · 30초 뒤) — 화면에 남은 평문도 같이
+function clearSecrets() { S.vaultKey = null; document.querySelectorAll('.pwview').forEach(el => { el.innerHTML = '<button type="button" class="outline-b" data-act="pwshow">비밀번호 보기</button>'; }); }
+function askPass(box, label, onPass) {
+  box.innerHTML = `<div class="two pwask"><input class="in" type="password" autocomplete="off" aria-label="${label}" placeholder="${label}"><button type="button" class="outline-b">열기</button></div><p class="error" role="alert" hidden></p>`;
+  const inp = box.querySelector('input'), err = box.querySelector('.error'), btn = box.querySelector('button');
+  const go_ = async () => { const v = inp.value; inp.value = ''; if (!v) return; btn.disabled = true; const m = await onPass(v); btn.disabled = false; if (m) { err.textContent = m; err.hidden = false; inp.focus(); } };
+  btn.onclick = go_; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go_(); } }; inp.focus();
+}
+async function showSecret(accountId, box) {
+  const reveal = async key => {
+    try {
+      const d = await S.store.secretGet(accountId); // 여기서 본 기록이 남음
+      const text = await Box.open(key, accountId, d.box);
+      if (!box.isConnected || document.hidden) return null; // 그사이 화면을 떠났으면 안 보임
+      box.innerHTML = `<div class="pwshow"><code class="in ro" id="pwtext"></code><button type="button" class="outline-b" data-act="pwcopy">복사</button></div><p class="help">30초 뒤 가려져요 · 본 기록이 남아요</p>`;
+      $('#pwtext').textContent = text;
+      box.querySelector('[data-act=pwcopy]').onclick = () => navigator.clipboard && navigator.clipboard.writeText(text).then(() => toast('복사했어요'), () => toast('복사가 안 됐어요'));
+      setTimeout(() => { if (box.isConnected) box.innerHTML = '<button type="button" class="outline-b" data-act="pwshow">비밀번호 보기</button>'; }, 30e3);
+      box.querySelector('.help').textContent = '30초 뒤 가려져요 · 연 기록이 남아요 · 복사했으면 붙여 넣은 뒤 지워 주세요';
+      return null;
+    } catch (e) { return '열 수 없어요: ' + e.message; }
+  };
+  const k = vaultKey();
+  if (k) { const m = await reveal(k); if (m) toast(m); return; }
+  askPass(box, '열람 비밀번호', async pass => {
+    let ring; try { ring = await S.store.secretKeyring(); } catch (e) { return e.message; }
+    const key = ring && await Box.unlock(pass, ring);
+    if (!key) return '열람 비밀번호가 달라요';
+    S.vaultKey = { key, at: Date.now() };
+    return reveal(key);
+  });
+}
+async function renderVault() {
+  const vs = await vaultStatus(), views = await S.store.secretViews();
+  const accName = id => { const a = (S.data.adAccounts || []).find(x => x.id === id); return a ? adName(a) : '지운 계정'; };
+  const when = at => new Date(at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const has = !!vs.public_jwk;
+  const pw = (id, label, ph = '') => `<div class="f"><label for="${id}">${label}</label><input class="in" id="${id}" type="password" autocomplete="${id === 'v_old' ? 'current-password' : 'new-password'}" placeholder="${ph}"></div>`;
+  const body = `<form class="wl" id="vform" novalidate><div class="lh"><span>열람 비밀번호</span><span>${vs.demo ? '시험판엔 없음' : has ? '정해져 있어요' : '아직 없어요'}</span></div>
+    <p class="note">담당자가 넣은 광고 계정 비밀번호는 폰에서 잠가서 저장돼요. 여는 건 이 열람 비밀번호로만 — 콕핏 회사 DB도 못 열어요.${has && vs.set_at ? ` 정한 때 ${esc(when(vs.set_at))} · ${esc(vs.set_by || '')}` : ''}</p>
+    ${vs.demo ? '' : has ? `<div class="chips" role="radiogroup" style="margin-top:8px"><label><input type="radio" name="mode" value="change" checked><span class="ck">${ICON.check}</span>바꾸기</label><label><input type="radio" name="mode" value="reset"><span class="ck">${ICON.check}</span>잊었어요 — 새로 정하기</label></div>
+      <div id="v_oldwrap">${pw('v_old', '지금 열람 비밀번호')}</div>` : ''}
+    ${vs.demo ? '' : pw('v_p1', has ? '새 열람 비밀번호' : '열람 비밀번호', '12자 이상 — 문장처럼 길게') + pw('v_p2', '한 번 더')}
+    ${vs.demo ? '' : `<p class="help">잊으면 저장된 비밀번호를 다시 볼 수 없어요(담당자가 다시 넣어야 해요) · 콕핏 번호 4자리와 다르게 · 어디에도 적어 두지 마세요</p>`}
+    ${has ? `<label class="check-line" id="v_resetwrap" hidden><input type="checkbox" name="reset">새로 정하면 지금 저장된 비밀번호 ${vs.saved.length}개가 모두 지워져요 — 알겠어요</label>` : ''}
+    <p class="error" id="verr" role="alert" hidden></p>
+    <div class="lh" style="margin-top:28px"><span>비밀번호 연 기록</span><span>최근 ${views.length}번</span></div>
+    ${views.length ? `<div class="kv">${views.map(v => `<div class="r"><span class="k">${esc(when(v.at))}</span><span class="v">${esc(v.who)} · ${esc(accName(v.ad_account_id))}</span></div>`).join('')}</div>` : '<p class="empty">아직 연 기록이 없어요.</p>'}
+    ${vs.demo ? '' : `<div class="save"><button type="submit" class="cta">${has ? '바꾸기' : '정하기'}</button></div>`}</form>`;
+  shell(body, { tab: '#/list', head: { back: '#/ads', backLabel: '광고 계정', title: '비밀번호 보관', sub: '보기는 관리자만 · 열 때마다 기록이 남아요' } });
+  const f = $('#vform'), mode = () => (f.querySelector('[name=mode]:checked') || {}).value || 'new';
+  f.onchange = e => { if (e.target.name === 'mode') { $('#v_oldwrap').hidden = mode() === 'reset'; $('#v_resetwrap').hidden = mode() !== 'reset'; f.querySelector('.cta').textContent = mode() === 'reset' ? '새로 정하기' : '바꾸기'; } };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    if (vs.demo) return;
+    const read = id => { const el = $('#' + id); if (!el) return ''; const v = el.value; el.value = ''; return v; };
+    const old = read('v_old'), p1 = read('v_p1'), p2 = read('v_p2'), m = mode();
+    const fail = t => { $('#verr').textContent = t; $('#verr').hidden = false; };
+    const err = m === 'change' && !old ? '지금 열람 비밀번호를 넣어 주세요' : p1.length < 12 ? '12자 이상으로 정해 주세요' : p1 !== p2 ? '두 번 넣은 것이 달라요'
+      : /^(.)\1+$/.test(p1) || /^\d+$/.test(p1) ? '같은 글자·숫자만으로는 안 돼요' : m === 'reset' && !f.reset.checked ? '지워진다는 칸에 체크해 주세요' : '';
+    if (err) return fail(err);
+    f.querySelector('.cta').disabled = true;
+    try {
+      if (m === 'change') {
+        const w = await Box.rewrap(old, p1, await S.store.secretKeyring());
+        if (!w) { f.querySelector('.cta').disabled = false; return fail('지금 열람 비밀번호가 달라요'); }
+        await S.store.secretRewrap(vs.kid, w);
+      } else await S.store.secretSetup(await Box.makeKeyring(p1), m === 'reset');
+    } catch (er) { f.querySelector('.cta').disabled = false; return fail('안 됐어요: ' + er.message); }
+    clearSecrets(); toast(m === 'change' ? '열람 비밀번호를 바꿨어요' : '열람 비밀번호를 정했어요'); go('#/ads');
   };
 }
 
@@ -630,6 +738,7 @@ function render() {
   if (path === '/new') { const pre = S.prefill; S.prefill = null; return renderForm(null, pre); }
   if (path === '/cards') return canEdit() ? renderCards() : go('#/list');
   if (path === '/ads') return canEdit() ? renderAds() : go('#/list');
+  if (path === '/vault') return isAdmin() ? renderVault() : go('#/list');
   let m;
   if ((m = path.match(/^\/p\/(.+)$/))) return renderDetail(m[1]);
   if ((m = path.match(/^\/edit\/(.+)$/))) return renderForm(m[1]);
@@ -665,7 +774,8 @@ document.addEventListener('change', e => { if (e.target.id === 'pick') { const f
 window.addEventListener('hashchange', () => S.me && render());
 // 앱으로 돌아오면 다시 읽음(그사이 들어온 광고 청구) — 넣기·고치기 화면은 쓰던 글이 지워지지 않게 다시 그리지 않음
 document.addEventListener('visibilitychange', async () => {
-  if (document.hidden || !S.me || !S.data) return;
+  if (document.hidden) { clearSecrets(); return; } // 앱을 나가면 열린 열쇠·평문 지움
+  if (!S.me || !S.data) return;
   try { S.data = await S.store.load(); } catch { return; }
   if (!document.querySelector('form')) render();
 });

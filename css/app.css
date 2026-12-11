@@ -216,3 +216,5 @@ fieldset.f legend { margin-bottom: 8px; font-size: 17px; font-weight: 800; }
 .note.warn-t { color: var(--ink); font-weight: 700; }  /* 빨강은 정한 4가지만 — 여긴 진한 글자 */
 .lh + .note { margin-bottom: 6px; }
 .in.ro{display:flex;align-items:center;margin:0;color:var(--ink)} /* 바꿀 수 없는 값(연결한 광고 계정) */
+.pwview{margin-top:10px} .pwask,.pwshow{display:flex;gap:10px;align-items:center} .pwask .in,.pwshow .in{flex:1;min-width:0} .pwask .outline-b,.pwshow .outline-b{width:auto;flex:none;padding-inline:18px;margin:0}
+.pwshow code.in{font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere;height:auto;min-height:56px}

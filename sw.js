@@ -1,7 +1,7 @@
 // 온닥터 콕핏 서비스 워커 — ① 공유로 받은 문자(글자·캡처)를 잠깐 맡겨 두고 앱으로 넘김 ② 화면 파일 저장(빠르게 열기)
 // 공유는 POST(주소 뒤에 문자가 붙어 방문 기록에 남지 않게). 맡긴 것은 앱이 읽자마자 지움. 데이터(DB)는 저장하지 않음
-const VERSION = 'cockpit-v6';
-const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/parse.js', 'js/match.js', 'js/adMatch.js', 'js/store.js', 'js/ocr.js', 'js/config.js', 'vendor/supabase/supabase.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+const VERSION = 'cockpit-v7';
+const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/parse.js', 'js/match.js', 'js/adMatch.js', 'js/secretBox.js', 'js/store.js', 'js/ocr.js', 'js/config.js', 'vendor/supabase/supabase.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

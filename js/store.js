@@ -48,9 +48,37 @@ function fakeStore(F, persist = () => {}) {
     },
     async askCheck(checkId) { const c = F.checks.find(x => x.id === checkId); if (c) c.asked_at = new Date().toISOString(); },
     async logs(rowId) { return clone(F.logs.filter(l => l.row_id === rowId)); },
+    // 비밀번호 잠긴 상자(SQL 06과 같은 권한: 넣기 = 경영지원·관리자 · 보기 = 관리자 · 볼 때마다 기록)
+    async secretStatus() { const V = F.vault || {}; return { public_jwk: V.ring ? V.ring.public_jwk : null, kid: V.ring ? V.ring.kid : null, set_by: V.ring ? V.ring.set_by : null, set_at: V.ring ? V.ring.set_at : null, saved: Object.keys(V.boxes || {}) }; },
+    async secretSetup(ring, reset) {
+      if (F.me.role !== 'admin') throw new Error('관리자만 정할 수 있어요');
+      F.vault = F.vault || {}; if (F.vault.ring && !reset) throw new Error('열람 비밀번호가 이미 있어요');
+      F.vault = { ring: { ...clone(ring), kid: id(), set_by: F.me.name, set_at: new Date().toISOString() }, boxes: {}, views: F.vault.views || [] }; log('secret_keyring', null, reset ? '열람 비밀번호 다시 정하기(저장된 비밀번호 지움)' : '열람 비밀번호 정하기', null, null);
+    },
+    async secretRewrap(kid, w) {
+      if (F.me.role !== 'admin') throw new Error('관리자만 바꿀 수 있어요');
+      const V = F.vault || {}; if (!V.ring || V.ring.kid !== kid) throw new Error('열쇠가 바뀌었어요 — 다시 열어 주세요');
+      Object.assign(V.ring, clone(w)); log('secret_keyring', null, '열람 비밀번호 바꾸기', null, null);
+    },
+    async secretPut(accountId, box, kid) {
+      if (!['support', 'admin'].includes(F.me.role)) throw new Error('넣을 수 없는 계정이에요');
+      if (!box && F.me.role !== 'admin') throw new Error('지우기는 관리자만 돼요');
+      F.vault = F.vault || {}; if (box && !F.vault.ring) throw new Error('열람 비밀번호를 먼저 정해야 해요');
+      if (box && F.vault.ring.kid !== kid) throw new Error('열쇠가 바뀌었어요 — 화면을 다시 열고 넣어 주세요');
+      F.vault.boxes = F.vault.boxes || {}; if (box) F.vault.boxes[accountId] = clone(box); else delete F.vault.boxes[accountId];
+      log('ad_secrets', accountId, box ? '비밀번호 넣기·바꾸기' : '비밀번호 지우기', null, null);
+    },
+    async secretGet(accountId) {
+      if (F.me.role !== 'admin') throw new Error('볼 수 없는 계정이에요');
+      const V = F.vault || {}; const box = (V.boxes || {})[accountId]; if (!box) throw new Error('저장된 비밀번호가 없어요');
+      V.views = V.views || []; V.views.unshift({ id: V.views.length + 1, at: new Date().toISOString(), who: F.me.name, ad_account_id: accountId });
+      return { box: clone(box), ...clone(V.ring) };
+    },
+    async secretKeyring() { if (F.me.role !== 'admin') throw new Error('볼 수 없는 계정이에요'); return clone((F.vault || {}).ring || null); },
+    async secretViews() { return F.me.role === 'admin' ? clone(((F.vault || {}).views || []).slice(0, 20)) : []; },
     reset() { if (F.demo) { localStorage.removeItem(DEMO_KEY); } },
   };
-  for (const k of ['savePayment', 'saveCard', 'saveAdAccount', 'setLast4', 'addCheck', 'askCheck']) { const f = api[k]; api[k] = async (...a) => { const r = await f(...a); persist(); return r; }; }
+  for (const k of ['savePayment', 'saveCard', 'saveAdAccount', 'setLast4', 'addCheck', 'askCheck', 'secretSetup', 'secretRewrap', 'secretPut']) { const f = api[k]; api[k] = async (...a) => { const r = await f(...a); persist(); return r; }; }
   return api;
 }
 
@@ -128,6 +156,14 @@ function dbStore() {
     },
     async askCheck(checkId) { ok(await sb.from('cockpit_sms_checks').update({ asked_at: new Date().toISOString() }).eq('id', checkId)); },
     async logs(rowId) { return ok(await sb.from('cockpit_change_logs').select('*').eq('row_id', rowId).order('at', { ascending: false }).limit(30)); },
+    // 비밀번호 잠긴 상자 — 함수로만(표는 화면이 못 읽음) · 06 실행 전이면 '없음'
+    async secretStatus() { const r = await sb.rpc('cockpit_secret_status'); return r.error ? { public_jwk: null, saved: [], off: true } : r.data; },
+    async secretSetup(ring, reset) { ok(await sb.rpc('cockpit_secret_setup', { p_public: ring.public_jwk, p_wrapped: ring.wrapped_private, p_salt: ring.salt, p_iv: ring.iv, p_iterations: ring.iterations, p_reset: !!reset })); },
+    async secretRewrap(kid, w) { ok(await sb.rpc('cockpit_secret_rewrap', { p_kid: kid, p_wrapped: w.wrapped_private, p_salt: w.salt, p_iv: w.iv, p_iterations: w.iterations })); },
+    async secretPut(accountId, box, kid) { ok(await sb.rpc('cockpit_secret_put', { p_account: accountId, p_box: box, p_kid: kid || null })); },
+    async secretGet(accountId) { return ok(await sb.rpc('cockpit_secret_get', { p_account: accountId })); },
+    async secretKeyring() { return ok(await sb.rpc('cockpit_secret_keyring')); },
+    async secretViews() { const r = await sb.from('cockpit_secret_views').select('at,who,ad_account_id').order('at', { ascending: false }).limit(20); return r.error ? [] : r.data; },
   };
 }
 
