@@ -209,3 +209,9 @@ select.in { appearance: none; background-image: url("data:image/svg+xml,%3Csvg x
 fieldset.f legend { margin-bottom: 8px; font-size: 17px; font-weight: 800; }
 .app > main { flex: 1; display: flex; flex-direction: column; }
 .app > main > .wl, .app > main > .home-sheet { flex: 1; }
+/* 광고 계정(12-11) */
+.cardrow .m > span { display: block; line-height: 1.5; }
+.cardrow.off { opacity: .7; }
+.cardrow { padding-block: 10px; }
+.note.warn-t { color: var(--ink); font-weight: 700; }  /* 빨강은 정한 4가지만 — 여긴 진한 글자 */
+.lh + .note { margin-bottom: 6px; }

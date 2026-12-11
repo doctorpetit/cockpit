@@ -17,7 +17,8 @@ function fakeStore(F, persist = () => {}) {
     async login(loginId, pin) { if (pin === '0000') { F.loggedIn = true; return { ok: true }; } return { ok: false, reason: 'wrong', remaining: 4 }; },
     async logout() { F.loggedIn = false; },
     async load() {
-      return { payments: clone(F.payments), cards: clone(F.cards.map(c => ({ ...c, last4: c.last4 || null }))), checks: clone(F.checks) };
+      return { payments: clone(F.payments), cards: clone(F.cards.map(c => ({ ...c, last4: c.last4 || null }))), checks: clone(F.checks),
+        adAccounts: clone(F.adAccounts || []), adCharges: clone(F.adCharges || []), syncRuns: clone(F.syncRuns || []) };
     },
     async findCard(issuer, last4) {
       if (!last4) return null;
@@ -33,6 +34,12 @@ function fakeStore(F, persist = () => {}) {
       if (c.id) { const i = F.cards.findIndex(x => x.id === c.id); const before = { ...F.cards[i] }; delete before.last4; F.cards[i] = { ...F.cards[i], ...c }; log('cards', c.id, '고치기', before, c); return c; }
       const row = { ...c, id: id() }; F.cards.push(row); log('cards', row.id, '넣기', null, row); return row;
     },
+    async saveAdAccount(a) {
+      F.adAccounts = F.adAccounts || [];
+      if (a.id) { const i = F.adAccounts.findIndex(x => x.id === a.id); const before = F.adAccounts[i]; F.adAccounts[i] = { ...before, ...a, updated_by: F.me.name, updated_at: new Date().toISOString() }; log('ad_accounts', a.id, '고치기', before, F.adAccounts[i]); return F.adAccounts[i]; }
+      if (F.adAccounts.some(x => x.platform === a.platform && x.account_id === a.account_id)) throw new Error('이미 등록한 광고 계정이에요');
+      const row = { ...a, id: id(), updated_by: F.me.name, updated_at: new Date().toISOString() }; F.adAccounts.push(row); log('ad_accounts', row.id, '넣기', null, row); return row;
+    },
     async setLast4(cardId, last4) { const c = F.cards.find(x => x.id === cardId); c.last4 = last4 || null; log('cards', cardId, '끝자리', null, { '끝자리': last4 ? '넣음' : '지움' }); },
     async addCheck(rec) {
       const same = F.checks.find(c => c.paid_date === rec.paid_date && c.paid_time === rec.paid_time && c.merchant === rec.merchant && c.amount === rec.amount && c.status === rec.status);
@@ -43,7 +50,7 @@ function fakeStore(F, persist = () => {}) {
     async logs(rowId) { return clone(F.logs.filter(l => l.row_id === rowId)); },
     reset() { if (F.demo) { localStorage.removeItem(DEMO_KEY); } },
   };
-  for (const k of ['savePayment', 'saveCard', 'setLast4', 'addCheck', 'askCheck']) { const f = api[k]; api[k] = async (...a) => { const r = await f(...a); persist(); return r; }; }
+  for (const k of ['savePayment', 'saveCard', 'saveAdAccount', 'setLast4', 'addCheck', 'askCheck']) { const f = api[k]; api[k] = async (...a) => { const r = await f(...a); persist(); return r; }; }
   return api;
 }
 
@@ -77,14 +84,19 @@ function dbStore() {
     },
     async logout() { await sb.auth.signOut(); },
     async load() {
-      const [payments, cards, checks, l4] = await Promise.all([
+      const since = new Date(Date.now() - 90 * 864e5).toISOString();
+      const opt = q => q.then(r => r.error ? [] : r.data); // 06 SQL 실행 전엔 표가 없음 → 광고 계정 없이 그대로
+      const [payments, cards, checks, l4, adAccounts, adCharges, syncRuns] = await Promise.all([
         sb.from('cockpit_payments').select('*').order('sort_order').order('name').then(ok),
         sb.from('cockpit_cards').select('*').order('sort_order').order('alias').then(ok),
         sb.from('cockpit_sms_checks').select('*').order('created_at', { ascending: false }).limit(300).then(ok),
         sb.rpc('cockpit_card_last4s').then(r => r.error ? [] : r.data), // 05 SQL 실행 전엔 함수가 없음 → 끝자리 없이 그대로
+        opt(sb.from('cockpit_ad_accounts').select('*').order('platform').order('sort_order').order('name')),
+        opt(sb.from('cockpit_ad_charges').select('*').gte('charged_at', since).order('charged_at', { ascending: false }).limit(2000)),
+        opt(sb.from('cockpit_sync_runs').select('platform,at,ok,inserted,error,seen').order('at', { ascending: false }).limit(20)),
       ]);
       const m = new Map((l4 || []).map(x => [x.card_id, x.last4]));
-      return { payments, cards: cards.map(c => ({ ...c, last4: m.get(c.id) || null })), checks };
+      return { payments, cards: cards.map(c => ({ ...c, last4: m.get(c.id) || null })), checks, adAccounts, adCharges, syncRuns };
     },
     async findCard(issuer, last4) { if (!last4) return null; return ok(await sb.rpc('cockpit_find_card', { p_issuer: issuer, p_last4: last4 })); },
     async savePayment(p) {
@@ -96,6 +108,12 @@ function dbStore() {
       const { id, updated_at, updated_by, ...row } = c;
       if (id) return ok(await sb.from('cockpit_cards').update(row).eq('id', id).select().single());
       return ok(await sb.from('cockpit_cards').insert(row).select().single());
+    },
+    async saveAdAccount(a) {
+      const { id, updated_at, updated_by, ...row } = a;
+      const r = id ? await sb.from('cockpit_ad_accounts').update(row).eq('id', id).select().single() : await sb.from('cockpit_ad_accounts').insert(row).select().single();
+      if (r.error && r.error.code === '23505') throw new Error('이미 등록한 광고 계정이에요');
+      return ok(r);
     },
     async setLast4(cardId, last4) { ok(await sb.rpc('cockpit_set_card_last4', { p_card: cardId, p_last4: last4 || '' })); },
     async addCheck(rec) {
