@@ -598,11 +598,12 @@ async function renderAdForm(id, q) {
   };
 }
 
-// ---------- 비밀번호 보기·열람 비밀번호(관리자만) — 열린 개인 열쇠는 이 화면 메모리에만, 5분 또는 앱을 나가면 지움 ----------
-const VAULT_TTL = 5 * 60e3;
+// ---------- 비밀번호 보기·열람 비밀번호(관리자만) — 열린 개인 열쇠는 이 화면 메모리에만, 30분 뒤 지움(12-17 사용자 '30분으로' — 앱을 잠깐 나가도 열쇠는 그대로, 보이던 평문만 가림) ----------
+const VAULT_TTL = 30 * 60e3;
 function vaultKey() { if (S.vaultKey && Date.now() - S.vaultKey.at >= VAULT_TTL) S.vaultKey = null; return S.vaultKey ? S.vaultKey.key : null; }
 // 열린 값·열쇠 지우기(앱을 나갈 때 · 30초 뒤) — 화면에 남은 평문도 같이
-function clearSecrets() { S.vaultKey = null; document.querySelectorAll('.pwview').forEach(el => { el.innerHTML = '<button type="button" class="outline-b" data-act="pwshow">비밀번호 보기</button>'; }); }
+function clearSecrets() { S.vaultKey = null; hidePlain(); }
+function hidePlain() { document.querySelectorAll('.pwview').forEach(el => { el.innerHTML = '<button type="button" class="outline-b" data-act="pwshow">비밀번호 보기</button>'; }); }
 function askPass(box, label, onPass) {
   box.innerHTML = `<div class="two pwask"><input class="in" type="password" autocomplete="off" aria-label="${label}" placeholder="${label}"><button type="button" class="outline-b">열기</button></div><p class="error" role="alert" hidden></p>`;
   const inp = box.querySelector('input'), err = box.querySelector('.error'), btn = box.querySelector('button');
@@ -735,7 +736,7 @@ function renderPin(loginId, canBack) {
     busy = false;
     if (r.ok) { $('#app').onclick = null; return start(); }
     pin = '';
-    draw(r.reason === 'locked' ? `5번 틀려서 잠겼어요. ${Math.ceil((r.retry_seconds || 900) / 60)}분 뒤에 다시 해 주세요` : r.reason === 'wrong' ? `번호가 달라요${r.remaining != null ? ` (${r.remaining}번 더 틀리면 15분 잠김)` : ''}` : '로그인이 안 됐어요: ' + r.reason);
+    draw(r.reason === 'locked' ? `5번 틀려서 잠겼어요. ${(r.retry_seconds || 30) < 60 ? (r.retry_seconds || 30) + '초' : Math.ceil(r.retry_seconds / 60) + '분'} 뒤에 다시 해 주세요` : r.reason === 'wrong' ? `번호가 달라요${r.remaining != null ? ` (${r.remaining}번 더 틀리면 30초 잠김)` : ''}` : '로그인이 안 됐어요: ' + r.reason);
   };
 }
 
@@ -803,7 +804,7 @@ document.addEventListener('change', e => { if (e.target.id === 'pick') { const f
 window.addEventListener('hashchange', () => S.me && render());
 // 앱으로 돌아오면 다시 읽음(그사이 들어온 광고 청구) — 넣기·고치기 화면은 쓰던 글이 지워지지 않게 다시 그리지 않음
 document.addEventListener('visibilitychange', async () => {
-  if (document.hidden) { clearSecrets(); return; } // 앱을 나가면 열린 열쇠·평문 지움
+  if (document.hidden) { hidePlain(); return; } // 앱을 나가면 보이던 평문만 가림(열쇠는 30분까지)
   if (!S.me || !S.data) return;
   try { S.data = await S.store.load(); } catch { return; }
   if (!document.querySelector('form')) render();
