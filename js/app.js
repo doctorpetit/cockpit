@@ -1,5 +1,6 @@
 // 온닥터 콕핏 화면 — 홈(문자 확인) · 목록 · 상세 · 넣기/고치기 · 카드 설정 · 광고 계정 · 로그인
 import { parseAll } from './parse.js';
+import { parseQuestion, findByQuestion } from './ask.js';
 import { matchAds, adLine, adName, AD_PLATFORMS, AD_CHANNELS, channelPlatform } from './adMatch.js';
 import * as Box from './secretBox.js';
 import { matchSms, merchantKey } from './match.js';
@@ -148,9 +149,31 @@ function topPanel() {
     <button type="button" class="drop" data-act="pick"><span class="o">${ICON.addImg}</span><span><b>눌러서 이미지를<br>추가하세요</b><span>결제 문자 캡처를 고르면 무슨 결제인지 알려 드려요</span></span></button>
     <input type="file" id="pick" accept="image/*" hidden>
     ${S.paste
-      ? `<div class="paste-box"><label for="pasteText" class="lab">문자 글자를 붙여 넣으세요</label><textarea id="pasteText" placeholder="KB국민카드 … 승인" style="margin-top:8px">${esc(S.pasteText || '')}</textarea>
+      ? `<div class="paste-box"><label for="pasteText" class="lab">문자 글자를 붙여 넣거나, 궁금한 걸 써 주세요</label><textarea id="pasteText" placeholder="KB국민카드 … 승인&#10;또는: 12월 10일에 나간 3만 원 정도 뭐지?" style="margin-top:8px">${esc(S.pasteText || '')}</textarea>
          <div class="row2"><button type="button" class="outline-b w" data-act="pasteCancel">닫기</button><button type="button" class="cta w" data-act="pasteGo">확인</button></div></div>`
       : `<div class="paste-link"><button type="button" class="link-w" data-act="paste">글자로 붙여넣기</button></div>`}`;
+}
+
+// 질문으로 찾기 결과 — 후보는 눌러서 상세로
+function askSheet(R) {
+  const q = R.q;
+  const ask = [q.date ? dayText(q.date) : '', q.amount != null ? money(q.amount, q.currency) + ' 정도' : ''].filter(Boolean).join(' · ');
+  const rule = [q.date ? `결제일 ±${q.tol}일` : '', q.amount != null ? '금액 ±20%' : ''].filter(Boolean).join(', ');
+  const gapTxt = g => g == null ? '' : g === 0 ? '같은 날' : `${g}일 차이`;
+  const when = p => p.cycle === '1m' && p.pay_day ? `매달 ${p.pay_day}일` : p.next_date ? `${CYCLES[p.cycle] || ''} ${+p.next_date.slice(5, 7)}월 ${+p.next_date.slice(8, 10)}일`.trim() : (CYCLES[p.cycle] || '');
+  const row = x => { const p = x.p, card = (p.card_ids || []).map(cardName).filter(Boolean).join(', ');
+    return `<button type="button" class="it" data-go="#/p/${p.id}">${logoTile(payLogo(p))}
+      <span class="m"><b>${esc(p.name)}</b><span>${esc([card || '카드 확인 전', when(p)].filter(Boolean).join(' · '))}</span></span>
+      <span class="rt"><b>${esc(amountText(p))}</b><span>${esc(gapTxt(x.gap))}</span></span></button>`; };
+  const n = R.main.length;
+  return `<div class="dim" data-act="clear"></div>
+    <section class="bs" role="dialog" aria-modal="true" aria-label="질문으로 찾은 결과"><div class="grab"></div>
+      <div class="bt"><span class="fd${n ? '' : ' r'}">${n ? ICON.check : ICON.warn}질문으로 찾기</span><button type="button" class="x" data-act="clear">지우기</button></div>
+      <div class="nm"><h2 class="name result-name${n ? '' : ' r'}">${n ? (n === 1 ? '이 결제 같아요' : `이 중 하나 같아요 (${n}건)`) : '정기결제 목록엔 없어요'}</h2></div>
+      <p class="desc">${esc(ask)}${rule ? ` — ${esc(rule)}로 ${n ? '찾았어요' : '찾아봤어요'}.` : ''}${n ? '' : ' 광고비나 한 번만 낸 결제일 수 있어요. 카드 문자를 붙여 넣으면 찍힌 이름으로 더 정확히 찾아요.'}</p>
+      ${n ? `<div class="ask-list">${R.main.map(row).join('')}</div>` : ''}
+      ${R.noDate.length ? `<p class="more">결제일이 안 적혀 있어 날짜는 못 견줬지만 금액이 비슷한 것</p><div class="ask-list">${R.noDate.map(row).join('')}</div>` : ''}
+      <div class="cta-wrap"><button type="button" class="outline-b" data-act="clear">닫기</button></div></section>`;
 }
 
 // 결과 바텀 시트 4가지(찾았어요·여러 번째·비슷해요 / 거절 / 모르는 결제)
@@ -243,7 +266,7 @@ function renderHome() {
     : `<div class="soon none"><span class="t"><span>곧 나갈 큰 돈</span><b>${SOON_DAYS}일 안에 ${man(BIG)} 넘는 결제 없어요</b></span></div>`}
     <button type="button" class="chk" data-go="#/check"><span>확인 필요</span><span class="n">${nCheck}건${ICON.chev}</span></button>
     ${S.store.mode === 'demo' ? '<p class="note">시험판 · 예시 데이터예요(진짜 결제 아님)</p>' : ''}</div>
-    ${S.result ? resultSheet(S.result) : ''}`;
+    ${S.result ? (S.result.ask ? askSheet(S.result) : resultSheet(S.result)) : ''}`;
   shell(body, { tab: '#/', top });
   if (S.result) { const bs = $('.bs'); bs && bs.focus && bs.setAttribute('tabindex', '-1'); bs && bs.focus(); }
 }
@@ -256,6 +279,8 @@ async function checkText(text, count, fromImage = false) {
 async function checkTextInner(text, count, fromImage = false) {
   const all = parseAll(text, today());
   if (!all.length) { // 12-17: 같은 말만 하지 말고 읽은 글자를 보여 줘서 어느 줄이 틀렸는지 알게(글자는 이 화면 메모리에만)
+    const q = !fromImage && parseQuestion(text, today()); // 12-17: 문자 대신 질문('12월 10일 3만 원 정도 뭐지?') — 기록 안 남김
+    if (q) { S.busy = false; S.paste = false; S.result = { ask: true, q, ...findByQuestion(q, S.data.payments, { cards: S.data.cards }) }; if ((location.hash || '#/') !== '#/') location.hash = '#/'; else render(); return; }
     S.busy = false; S.result = null;
     if (fromImage && text.trim()) { S.paste = true; S.pasteText = text.trim(); }
     render();
