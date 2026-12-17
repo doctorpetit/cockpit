@@ -297,7 +297,7 @@ function renderList(q) {
   let body = `<div class="wl"><div class="lh"><span>다음 결제일 순</span><span>${live.length}건</span></div>
     ${live.map(x => item(x)).join('') || '<p class="empty">여기에 맞는 결제가 없어요.</p>'}
     ${ended.length ? `<button type="button" class="fold" data-act="fold" aria-expanded="${S.openEnded}"><span>끝난 것 ${ended.length}건</span>${ICON.down}</button>${S.openEnded ? ended.map(x => item(x, { mark: false })).join('') : ''}` : ''}
-    <div class="foot">${canEdit() ? `<button type="button" class="outline-b" data-go="#/cards">카드 · 결제 수단 설정</button><button type="button" class="outline-b mt" data-go="#/ads">광고 계정 설정</button>` : ''}
+    <div class="foot">${canEdit() ? `<button type="button" class="outline-b" data-go="#/cards">카드 · 결제 수단 설정</button><button type="button" class="outline-b mt" data-go="#/ads">광고 계정 설정</button>` : ''}${isAdmin() ? `<button type="button" class="outline-b mt" data-go="#/pins">로그인 번호 바꾸기</button>` : ''}
     ${S.store.mode === 'demo'
       ? `<p class="note" style="padding:8px 0 0">시험판이에요 — 예시 데이터이고, 넣고 고친 것은 이 기기 안에만 저장돼요.</p><button type="button" class="link" data-act="resetDemo">예시 데이터 처음으로 되돌리기</button>`
       : `<button type="button" class="link" data-act="logout">로그아웃</button>`}</div></div>`;
@@ -675,6 +675,34 @@ async function renderVault() {
 }
 
 // ---------- 로그인(계정 하나 — 12-10 사용자 '사용자 통합': 번호 4칸만) ----------
+// ---------- 로그인 번호 바꾸기(관리자만 — 12-17 사용자: 대표·직원·관리자 번호를 사용자가 직접) ----------
+async function renderPins() {
+  const accounts = await S.store.accounts();
+  const body = `<form class="wl" id="nform" novalidate>
+    <fieldset class="f" style="border:0;padding:0;margin-inline:0"><legend class="fl" style="padding:0">어느 계정</legend><div class="chips">${accounts.map((a, i) => `<label><input type="radio" name="login" value="${esc(a.login_id)}" ${i ? '' : 'checked'}><span class="ck">${ICON.check}</span>${esc(a.name)}</label>`).join('')}</div></fieldset>
+    <div class="f"><label for="n_p1">새 번호 4자리</label><input class="in" id="n_p1" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+    <div class="f"><label for="n_p2">한 번 더</label><input class="in" id="n_p2" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+      <p class="help">0으로 시작해도 돼요 · 계정마다 다른 번호 · 바꾸면 그 계정으로 로그인된 기기는 모두 다시 로그인해야 해요</p></div>
+    <p class="error" id="nerr" role="alert" hidden></p>
+    <div class="save"><button type="submit" class="cta">바꾸기</button></div></form>`;
+  shell(body, { tab: '#/list', head: { back: '#/list', backLabel: '목록', title: '로그인 번호 바꾸기', sub: '바꾼 번호는 어디에도 남지 않아요 — 바꿨다는 기록만 남아요' } });
+  const f = $('#nform');
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const login = (f.querySelector('[name=login]:checked') || {}).value;
+    const p1 = f.n_p1.value, p2 = f.n_p2.value; f.n_p1.value = ''; f.n_p2.value = '';
+    const fail = t => { $('#nerr').textContent = t; $('#nerr').hidden = false; };
+    if (!/^\d{4}$/.test(p1)) return fail('숫자 4자리로 넣어 주세요');
+    if (p1 !== p2) return fail('두 번 넣은 번호가 달라요');
+    const mine = login === S.me.login_id;
+    if (mine && !confirm('지금 쓰는 계정이에요. 바꾸면 이 기기도 로그아웃돼요 — 바꿀까요?')) return;
+    f.querySelector('.cta').disabled = true;
+    try { await S.store.setPin(login, p1); } catch (er) { f.querySelector('.cta').disabled = false; return fail(/같은 번호/.test(er.message) ? '다른 계정과 같은 번호예요 — 다르게 정해 주세요' : '안 됐어요: ' + er.message); }
+    if (mine) { await S.store.logout(); location.reload(); return; }
+    toast('번호를 바꿨어요'); go('#/list');
+  };
+}
+
 async function renderLogin() {
   const accounts = await S.store.accounts();
   if (accounts.length === 1) return renderPin(accounts[0].login_id);
@@ -739,6 +767,7 @@ function render() {
   if (path === '/cards') return canEdit() ? renderCards() : go('#/list');
   if (path === '/ads') return canEdit() ? renderAds() : go('#/list');
   if (path === '/vault') return isAdmin() ? renderVault() : go('#/list');
+  if (path === '/pins') return isAdmin() ? renderPins() : go('#/list');
   let m;
   if ((m = path.match(/^\/p\/(.+)$/))) return renderDetail(m[1]);
   if ((m = path.match(/^\/edit\/(.+)$/))) return renderForm(m[1]);

@@ -16,6 +16,7 @@ function fakeStore(F, persist = () => {}) {
     async session() { return F.loggedIn === false ? null : clone(F.me); },
     async login(loginId, pin) { if (pin === '0000') { F.loggedIn = true; return { ok: true }; } return { ok: false, reason: 'wrong', remaining: 4 }; },
     async logout() { F.loggedIn = false; },
+    async setPin(loginId, pin) { if (F.me.role !== 'admin') throw new Error('관리자만 번호를 바꿀 수 있어요'); F.pins = { ...(F.pins || {}) }; if (Object.entries(F.pins).some(([k, v]) => k !== loginId && v === pin)) throw new Error('다른 계정과 같은 번호예요'); F.pins[loginId] = pin; log('profiles', null, '번호 바꿈', null, null); },
     async load() {
       return { payments: clone(F.payments), cards: clone(F.cards.map(c => ({ ...c, last4: c.last4 || null }))), checks: clone(F.checks),
         adAccounts: clone(F.adAccounts || []), adCharges: clone(F.adCharges || []), syncRuns: clone(F.syncRuns || []) };
@@ -111,6 +112,7 @@ function dbStore() {
       return { ok: true };
     },
     async logout() { await sb.auth.signOut(); },
+    async setPin(loginId, pin) { ok(await sb.rpc('cockpit_admin_set_pin', { p_login: loginId, p_pin: pin })); },
     async load() {
       const since = new Date(Date.now() - 90 * 864e5).toISOString();
       const opt = q => q.then(r => r.error ? [] : r.data); // 06 SQL 실행 전엔 표가 없음 → 광고 계정 없이 그대로
