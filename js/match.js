@@ -4,7 +4,7 @@
 // 앱에 없는 결제일 때 찍힌 이름 풀이(모르는 결제·거절 화면 한 줄)
 const HINTS = [
   ['WEIXIN', '위챗페이(중국 결제)'], ['ALIPAY', '알리페이(중국 결제)'], ['AMZ', '아마존'], ['AMAZON', '아마존'],
-  ['FACEBK', '메타(페이스북·인스타) 광고'], ['TIKTOK', '틱톡 광고'], ['GOOGLE', '구글'], ['APPLE', '애플'],
+  ['FACEBK', '메타(페이스북·인스타) 광고'], ['FACEBOOK', '메타(페이스북·인스타) 광고'], ['TIKTOK', '틱톡 광고'], ['GOOGLE', '구글'], ['APPLE', '애플'],
   ['OPENAI', '챗GPT'], ['CHATGPT', '챗GPT'], ['ANTHROPIC', '클로드'], ['CLAUDE', '클로드'], ['ADOBE', '어도비'],
   ['FIGMA', '피그마'], ['SLACK', '슬랙'], ['NOTION', '노션'], ['MICROSOFT', '마이크로소프트'], ['MSFT', '마이크로소프트'],
   ['CAPCUT', 'CapCut(영상 편집)'], ['HEYGEN', 'HeyGen(AI 영상)'], ['PAYPAL', '페이팔'],

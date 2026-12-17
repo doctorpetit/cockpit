@@ -21,7 +21,7 @@ async function worker() {
   return workerP;
 }
 
-// 어두운 화면 캡처는 색을 뒤집고, 흑백으로 → 글자 읽기가 잘 됨
+// 흑백 두 색으로 → 글자 읽기가 잘 됨. 어두운 화면(다크 모드 말풍선)은 밝은 글자만 검게 — 회색 말풍선을 그림으로 보고 건너뛰지 않게(12-17 실제 캡처 0건)
 async function prepare(file) {
   const bmp = await createImageBitmap(file);
   const scale = bmp.width > 1440 ? 1440 / bmp.width : 1;
@@ -35,9 +35,9 @@ async function prepare(file) {
   for (let i = 0; i < d.length; i += 16) sum += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
   const dark = sum / (d.length / 16) < 110;
   for (let i = 0; i < d.length; i += 4) {
-    let y = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
-    if (dark) y = 255 - y;
-    d[i] = d[i + 1] = d[i + 2] = y;
+    const y = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+    const ink = dark ? y > 128 : y < 128;
+    d[i] = d[i + 1] = d[i + 2] = ink ? 0 : 255;
   }
   g.putImageData(img, 0, 0);
   return c;

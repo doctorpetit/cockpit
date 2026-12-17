@@ -146,7 +146,7 @@ function topPanel() {
     <button type="button" class="drop" data-act="pick"><span class="o">${ICON.addImg}</span><span><b>눌러서 이미지를<br>추가하세요</b><span>결제 문자 캡처를 고르면 무슨 결제인지 알려 드려요</span></span></button>
     <input type="file" id="pick" accept="image/*" hidden>
     ${S.paste
-      ? `<div class="paste-box"><label for="pasteText" class="lab">문자 글자를 붙여 넣으세요</label><textarea id="pasteText" placeholder="KB국민카드 … 승인" style="margin-top:8px"></textarea>
+      ? `<div class="paste-box"><label for="pasteText" class="lab">문자 글자를 붙여 넣으세요</label><textarea id="pasteText" placeholder="KB국민카드 … 승인" style="margin-top:8px">${esc(S.pasteText || '')}</textarea>
          <div class="row2"><button type="button" class="outline-b w" data-act="pasteCancel">닫기</button><button type="button" class="cta w" data-act="pasteGo">확인</button></div></div>`
       : `<div class="paste-link"><button type="button" class="link-w" data-act="paste">글자로 붙여넣기</button></div>`}`;
 }
@@ -161,7 +161,7 @@ function resultSheet(R) {
   const [wDay, wTime] = when.includes(') ') ? [when.split(') ')[0] + ')', when.split(') ')[1]] : [when, ''];
   const slip = (extra = '') => `<div class="slip"><div class="row"><div><div class="a amount">${esc(amt || p.merchant || '금액 확인 전')}</div><div class="m">${esc(amt ? (p.merchant || '찍힌 이름 없음') : (p.country || ''))}</div></div>
     <div class="d">${esc(wDay)}${wTime || p.country ? `<br>${esc([wTime, amt ? p.country : ''].filter(Boolean).join(' · '))}` : ''}</div></div>${extra}</div>`;
-  const more = R.count > 1 ? `<p class="more">캡처에 결제 문자가 ${R.count}통 있어요 — 맨 아래 것을 보여 드려요</p>` : '';
+  const more = R.count > 1 ? `<p class="more">캡처에서 결제 문자 ${R.count}통을 읽었어요 — 맨 아래 것을 크게 보여 드려요</p>${R.all ? `<ul class="msgs">${R.all.map(x => `<li>${esc(dayText(x.date, x.time) || '날짜 확인 전')} · ${esc(x.amount != null ? money(x.amount, x.currency) : '')} · ${esc(x.status)}</li>`).join('')}</ul>` : ''}` : '';
   const keep = label => R.check && R.check.asked_at
     ? `<p class="done">${ICON.check}확인 필요에 남겼어요</p>`
     : `<button type="button" class="cta" data-act="ask">${ICON.send}${label}</button>`;
@@ -172,6 +172,14 @@ function resultSheet(R) {
       <div class="bt">${chip}<button type="button" class="x" data-act="clear">지우기</button></div>${inner}${more}
       <div class="cta-wrap">${cta}</div></section>`;
 
+  if (p.status === '취소' || p.status === '정정') { // 12-17: 취소·금액 정정은 새로 나간 결제가 아님
+    const cancel = p.status === '취소', where = sub ? sub.name : (R.hint || p.merchant || '이');
+    return frame(`<span class="fd">${cancel ? ICON.x : ICON.warn}${cancel ? '결제 취소 문자' : '금액 정정 문자'}</span>`,
+      `<div class="nm"><h2 class="name result-name">${cancel ? '결제가 취소됐어요' : '금액이 바뀌었어요'}</h2></div>
+       <p class="desc">${esc(where)} ${cancel ? '결제가 취소됐어요. 새로 나간 돈이 아니에요 — 카드 대금에서 빠져요.' : '결제의 금액이 이 금액으로 바뀌었어요. 새로 나간 결제가 아니에요(해외 결제는 환율로 금액이 조정돼요).'}</p>
+       ${slip()}<div class="kv">${kv('카드', cardTxt, { unknown: !R.card })}</div>`,
+      `<button type="button" class="outline-b" data-act="clear">닫기</button>`);
+  }
   if (R.state === 'rejected') {
     const where = sub ? sub.name : R.hint; // 어디 = 앱의 결제 이름이나 찍힌 이름 풀이가 있을 때만
     return frame(`<span class="fd r">${ICON.x}결제가 안 됐어요</span>`,
@@ -239,13 +247,19 @@ function renderHome() {
 }
 
 // ---------- 문자 확인 ----------
-async function checkText(text, count) {
-  try { await checkTextInner(text, count); }
+async function checkText(text, count, fromImage = false) {
+  try { await checkTextInner(text, count, fromImage); }
   catch (e) { S.busy = false; render(); toast('확인하지 못했어요: ' + e.message); }
 }
-async function checkTextInner(text, count) {
+async function checkTextInner(text, count, fromImage = false) {
   const all = parseAll(text, today());
-  if (!all.length) { S.busy = false; S.result = null; render(); toast('결제 문자를 못 찾았어요. 문자가 잘 보이게 다시 캡처하거나 글자로 붙여 넣어 주세요'); return; }
+  if (!all.length) { // 12-17: 같은 말만 하지 말고 읽은 글자를 보여 줘서 어느 줄이 틀렸는지 알게(글자는 이 화면 메모리에만)
+    S.busy = false; S.result = null;
+    if (fromImage && text.trim()) { S.paste = true; S.pasteText = text.trim(); }
+    render();
+    toast(fromImage && text.trim() ? '결제 문자를 못 찾았어요 — 사진에서 읽은 글자를 글자 칸에 넣어 뒀어요. 카드사·금액·날짜 줄을 고치고 확인을 눌러 주세요' : '결제 문자를 못 찾았어요. 카드사 이름·금액·날짜 줄이 다 들어갔는지 봐 주세요');
+    return;
+  }
   const subs = S.data.payments.filter(p => p.active).map(forMatch);
   let last = null;
   for (const p of all) { // 위에서부터 차례로 기록 → '이날 n번째'가 맞게 셈
@@ -254,13 +268,14 @@ async function checkTextInner(text, count) {
     const R = matchSms(p, { subs, cards, checks: S.data.checks.map(checkForMatch) });
     if (R.sub) R.sub = S.data.payments.find(x => x.id === R.sub.id);
     const r = R.record;
-    R.check = await S.store.addCheck({ paid_date: r.date, paid_time: r.time, merchant: r.merchant, amount: r.amount, currency: r.currency, country: r.country, status: r.status, card_id: r.card_id, payment_id: r.sub_id, state: r.state });
-    if (!S.data.checks.some(c => c.id === R.check.id)) S.data.checks.unshift(R.check);
+    try { R.check = await S.store.addCheck({ paid_date: r.date, paid_time: r.time, merchant: r.merchant, amount: r.amount, currency: r.currency, country: r.country, status: r.status, card_id: r.card_id, payment_id: r.sub_id, state: r.state }); }
+    catch (e) { if (r.status !== '정정') throw e; R.check = null; } // '정정'은 07 SQL 뒤부터 기록됨 — 그 전엔 화면에만
+    if (R.check && !S.data.checks.some(c => c.id === R.check.id)) S.data.checks.unshift(R.check);
     p.shownLast4 = p.last4 && !cardId ? p.last4 : null; p.last4 = null; // 문자 기록엔 안 남김(화면에 '어느 카드인지'만 잠깐)
     last = R;
   }
   try { S.data = await S.store.load(); } catch { /* 못 읽으면 있던 것으로 — 광고 줄만 덜 맞음 */ } // 그사이 들어온 광고 청구까지(12-11)
-  last.count = count || all.length;
+  last.count = count || all.length; last.all = all;
   S.result = last; S.busy = false; S.paste = false;
   if ((location.hash || '#/') !== '#/') { location.hash = '#/'; } else render();
 }
@@ -271,7 +286,7 @@ async function onImage(file) {
   try {
     const { readImage } = await import('./ocr.js');
     const text = await readImage(file);
-    await checkText(text);
+    await checkText(text, undefined, true);
   } catch (e) { S.busy = false; render(); toast('읽지 못했어요: ' + e.message); }
 }
 
@@ -785,8 +800,8 @@ document.addEventListener('click', e => {
   if (act === 'biz') bizSheet();
   if (act === 'pick') { import('./ocr.js').then(m => m.warmUp()); $('#pick').click(); }
   if (act === 'paste') { S.paste = true; render(); $('#pasteText') && $('#pasteText').focus(); }
-  if (act === 'pasteCancel') { S.paste = false; render(); }
-  if (act === 'pasteGo') { const t = $('#pasteText').value; S.busy = '읽고 있어요'; render(); checkText(t); }
+  if (act === 'pasteCancel') { S.paste = false; S.pasteText = ''; render(); }
+  if (act === 'pasteGo') { const t = $('#pasteText').value; S.pasteText = ''; S.busy = '읽고 있어요'; render(); checkText(t); }
   if (act === 'clear') { S.result = null; render(); $('[data-act=pick]')?.focus(); }
   if (act === 'fold') { S.openEnded = !S.openEnded; render(); }
   if (act === 'ask' && S.result && S.result.check) { const id = S.result.check.id; S.store.askCheck(id).then(() => { const at = new Date().toISOString(); const c = S.data.checks.find(x => x.id === id); if (c) c.asked_at = at; if (S.result && S.result.check && S.result.check.id === id) S.result.check.asked_at = at; render(); }).catch(err => toast('남기지 못했어요: ' + err.message)); }

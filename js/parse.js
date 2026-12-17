@@ -8,9 +8,14 @@ const COUNTRY = {
   '네덜': '네덜란드', NL: '네덜란드', '캐나': '캐나다', CA: '캐나다', '호주': '호주', AU: '호주',
 };
 const CUR = 'KRW|USD|CNY|JPY|EUR|GBP|HKD|SGD|AUD|CAD';
+// 카드사(앱 카드 설정의 이름으로) — 12-17 삼성 해외승인 0건 → 국민·신한 밖도 읽음
+const ISSUERS = [['신한', '신한'], ['국민|KB', 'KB국민'], ['삼성', '삼성'], ['현대', '현대'], ['롯데', '롯데'], ['하나', '하나'], ['우리', '우리'], ['BC|비씨', 'BC'], ['NH|농협', 'NH농협'], ['카카오', '카카오페이']];
+const ISSUER_RE = ISSUERS.map(x => x[0]).join('|');
+// 문자 머리 '[Web발신]' — 사진 읽기에서 [Webs]·[Web®]·[//66발신]처럼 깨짐
+export const WEBTAG = /^\[\s*(?:w\s*e\s*b|[\\/|]+\s*66|[\\/|]{2,})[^\]]{0,8}\]/i;
 // 결제와 상관없는 줄(안내·사람 이름·주소·누적·할부)
 const NOISE = [
-  /^\[web발신\]$/i, /^\[[^\]]*카드\]/, /님$/, /kbcard\.com|shinhancard\.com|https?:/i,
+  /^\[web발신\]$/i, WEBTAG, /^알림$/, /^\[[^\]]*카드\]/, /님$/, /kbcard\.com|shinhancard\.com|https?:/i,
   /^누적/, /^(일시불|\d+개월)$/, /^신한카드 ?승인안내$/, /발신/, /^[가-힣]\*[가-힣*]{1,3}/,
 ];
 
@@ -28,10 +33,10 @@ export function parseSms(text, now = new Date()) {
   // 글자 읽기 잡음 바로잡기: 시각 12;59 → 12:59, 여러 칸 띄움 하나로(줄바꿈은 둠)
   const lines = String(text).replace(/(\d{1,2})[;：](\d{2})/g, '$1:$2')
     .split(/\r?\n/).map(l => l.replace(/[ \t ]+/g, ' ').trim()).filter(Boolean);
-  const body = lines.filter(l => !/^\[[^\]]*카드\]/.test(l) && !/^\[web발신\]$/i.test(l));
+  const body = lines.filter(l => !/^\[[^\]]*카드\]/.test(l) && !WEBTAG.test(l) && !/^알림$/.test(l));
   const all = body.join('\n');
   // 카드 문자인지: 카드사 이름이 있어야 함. '승인' 글자는 사진 읽기에서 깨질 수 있어 금액이 있으면 승인으로 봄
-  if (!/(국민|KB|신한|카드)/.test(all)) return null;
+  if (!new RegExp(`(${ISSUER_RE}|카드)`).test(all)) return null;
   const hasMoney = new RegExp(`\\((${CUR})\\)|\\b(${CUR})\\s*\\d|\\d원`).test(all);
   if (!/(승인|거절|취소)/.test(all) && !hasMoney) return null;
   if (/^\[KB국민카드\]/m.test(String(text).trim()) && !hasMoney && !/거절/.test(all)) return null;
@@ -39,18 +44,21 @@ export function parseSms(text, now = new Date()) {
   const r = { issuer: null, corporate: false, last4: null, amount: null, currency: null,
     date: null, time: null, country: null, merchant: null, status: '승인', reason: null };
 
-  if (/신한/.test(all)) r.issuer = '신한';
-  else if (/국민|KB/.test(all)) r.issuer = 'KB국민';
+  const iss = ISSUERS.find(([re]) => new RegExp(re).test(all));
+  if (iss) r.issuer = iss[1];
   if (/기업|법인/.test(all)) r.corporate = true;
 
   // 카드 끝자리 3~4자리(가린 '5*5*'도) — 회사 이름 바로 뒤나 '(기업)' 앞, '신한…승인 0000'
-  const l4 = all.match(/(?:국민카드|승인)\s*([\d*]{3,4})(?=\s|님|\(|승인|해외|$)/m) || all.match(/^([\d*]{3,4})\(기업\)/m);
+  const l4 = all.match(/(?:국민카드|승인)\s*([\d*]{3,4})(?=\s|님|\(|승인|해외|$)/m) || all.match(/^([\d*]{3,4})\(기업\)/m)
+    || all.match(/(?:삼성|현대|롯데|하나|우리|BC|비씨|NH|농협)(?:카드)?\s*([\d*]{4})(?=\s|[가-힣]|$)/) // 삼성0000해외승인
+    || all.match(/\((\d{4})\)/); // 신한(0000)해외승인정정 · 고*덕(0000)
   if (l4) r.last4 = l4[1];
 
   // 상태
   const rej = all.match(/거절[:：]?\s*([^\n]*)/);
   if (rej) { r.status = '거절'; r.reason = rej[1].trim() || null; }
-  else if (/승인\s*취소|취소\s*승인|(^|\s)취소$/m.test(all)) r.status = '취소';
+  else if (/정정|금액변경/.test(all)) r.status = '정정'; // 해외승인정정 … 금액변경 = 먼저 온 승인의 금액이 바뀜(새 결제 X)
+  else if (/취소/.test(all)) r.status = '취소'; // 승인취소 · 신한해외취소
 
   // 날짜·시각
   const dt = all.match(/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})/) || all.match(/(\d{1,2})\/(\d{1,2})/);
@@ -78,26 +86,34 @@ export function parseSms(text, now = new Date()) {
 }
 
 // 캡처 한 장에 문자가 여러 통 → 한 통씩 나눠 읽음(위에서 아래 순서 — 맨 아래가 방금 온 문자)
-const START = /^(\[web발신\]|KB국민카드|신한법인|신한카드|신한체크|\[KB국민카드\])/i;
-const BUBBLE_TIME = /^(오전|오후|[^\s/]{1,3})\s*\d{1,2}[:;]\d{2}$/; // 말풍선 아래 '오후 12:59'(사진 읽기에서 '235 12:59'로 깨지기도)
+const START = /^(\[web발신\]|KB국민카드|신한법인|신한카드|신한체크|\[KB국민카드\]|신한(?:\(\d|해외|\d)|(?:삼성|현대|롯데|하나|우리|BC|비씨|NH|농협)\d{4})/i;
+// 말풍선 아래 '오후 12:59'(사진 읽기에서 '235 12:59'·'오우 2:38'로 깨지기도) — 띄어쓰기 없는 '14:38'은 문자 안 시각이라 아님
+const BUBBLE_TIME = /^(오전|오후|\S{1,3}\s)\s*\d{1,2}[:;]\d{2}$/;
+const DIVIDER = /요일$|읽었습니다/; // 날짜 칸 '10월 1일 목요일' · '여기까지 읽었습니다'
 export function parseAll(text, now = new Date()) {
   const chunks = []; let cur = [];
-  for (const raw of String(text || '').split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line) continue;
-    if (BUBBLE_TIME.test(line)) { if (cur.length) chunks.push(cur); cur = []; continue; }
-    const prevStartsMsg = cur.length && !/^\[web발신\]$/i.test(cur[cur.length - 1]);
-    if (START.test(line) && prevStartsMsg && !/^\[KB국민카드\]/.test(cur[0] || '')) { chunks.push(cur); cur = []; }
-    else if (START.test(line) && /^\[KB국민카드\]/.test(cur[0] || '')) { chunks.push(cur); cur = []; }
+  const src = String(text || '');
+  // 대화방 이름(맨 위 '삼성카드')의 카드사 = 카드사가 가려진 문자(맨 위 반쯤 잘린 말풍선)에 씀
+  const head = src.split(/\r?\n/).slice(0, 4).join(' ').match(new RegExp(`(${ISSUER_RE})\\S*카드`));
+  const roomIssuer = head ? ISSUERS.find(([re]) => new RegExp(re).test(head[1]))[1] : null;
+  for (const raw of src.split(/\r?\n/)) {
+    const line = raw.split(/\s{4,}/)[0].trim(); // 사진 읽기에서 오른쪽 '오후 1:56' 같은 토막이 같은 줄로 붙음 → 왼쪽(말풍선)만
+    if (!line || /^알림$/.test(line)) continue;
+    if (BUBBLE_TIME.test(line) || DIVIDER.test(line)) { if (cur.length) chunks.push(cur); cur = []; continue; }
+    const prevStartsMsg = cur.length && !WEBTAG.test(cur[cur.length - 1]);
+    const isStart = START.test(line) || WEBTAG.test(line); // 깨진 [Web발신]도 새 문자 시작
+    if (isStart && prevStartsMsg && !/^\[KB국민카드\]/.test(cur[0] || '')) { chunks.push(cur); cur = []; }
+    else if (isStart && /^\[KB국민카드\]/.test(cur[0] || '')) { chunks.push(cur); cur = []; }
     cur.push(line);
   }
   if (cur.length) chunks.push(cur);
-  return chunks.map(c => parseSms(c.join('\n'), now)).filter(r => r && (r.amount != null || r.status === '거절'));
+  return chunks.map(c => parseSms(c.join('\n'), now)).filter(r => r && (r.amount != null || r.status === '거절'))
+    .map(r => (r.issuer || !roomIssuer ? r : { ...r, issuer: roomIssuer }));
 }
 
 function findMerchant(lines, r) {
   const countryKeys = Object.keys(COUNTRY).filter(k => /[가-힣]/.test(k)).join('|');
-  const tail = /\s*(?:승인\s*취소|승인|해외이용거절.*|거절.*)$/;
+  const tail = /\s*(?:금액변경|승인\s*취소|승인|해외이용거절.*|거절.*)$/;
   // 사진 읽기가 '승인'을 £9! 같은 글자로 깨뜨린 끝 토막 빼기
   const clean = s => s.replace(tail, '').replace(/(\s+\S*[^\sA-Za-z0-9*가-힣.&'\-]\S*)+$/, '').trim();
   for (const line of lines) {
@@ -110,8 +126,8 @@ function findMerchant(lines, r) {
   }
   // 나라 글자가 깨진 해외형: '== WEIXIN*Pan' 처럼 영어 대문자로 된 줄
   for (const line of lines) {
-    if (NOISE.some(re => re.test(line)) || /카드|\d[\d,.]*\s*\(|\d{1,2}\/\d{1,2}/.test(line)) continue;
-    const m = line.match(/^(?:\S{1,4}\s+)?([A-Z][A-Za-z0-9*.&'\- ]{2,})$/);
+    if (NOISE.some(re => re.test(line)) || /카드|\d[\d,.]*\s*\(|\d{1,2}\/\d{1,2}|\d{2,}-\d{3,}/.test(line) || new RegExp(`(^|\\s)(${CUR})\\s*\\d`).test(line)) continue;
+    const m = line.replace(/\|$/, 'I').match(/^(?:\S{1,4}\s+)?([A-Z][A-Za-z0-9*.&'\- ]{2,})$/); // 끝 'I'가 '|'로 읽히기도
     if (m && /[A-Z]{2}/.test(m[1])) return clean(m[1]);
   }
   // 국내형: 금액·날짜·카드·안내가 아닌 첫 줄

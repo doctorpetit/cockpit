@@ -115,6 +115,7 @@ svg { display: block; flex: none; }
 .cta:active { opacity: .85; }
 .done { display: flex; align-items: center; justify-content: center; gap: 8px; height: 58px; font-weight: 800; }
 .more { margin-top: 10px; color: var(--sub); font-size: 16px; }
+.msgs { margin: 6px 0 0; padding-left: 20px; color: var(--sub); font-size: 16px; line-height: 1.6; }
 
 /* 목록 */
 .ut { display: flex; gap: 2px; height: 56px; padding: 0 10px; overflow-x: auto; flex: none; }
