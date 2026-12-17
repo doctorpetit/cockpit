@@ -269,7 +269,7 @@ async function checkTextInner(text, count, fromImage = false) {
     if (R.sub) R.sub = S.data.payments.find(x => x.id === R.sub.id);
     const r = R.record;
     try { R.check = await S.store.addCheck({ paid_date: r.date, paid_time: r.time, merchant: r.merchant, amount: r.amount, currency: r.currency, country: r.country, status: r.status, card_id: r.card_id, payment_id: r.sub_id, state: r.state }); }
-    catch (e) { if (r.status !== '정정') throw e; R.check = null; } // '정정'은 07 SQL 뒤부터 기록됨 — 그 전엔 화면에만
+    catch (e) { if (r.status !== '정정') throw e; R.check = null; } // '정정'은 08 SQL 뒤부터 기록됨 — 그 전엔 화면에만
     if (R.check && !S.data.checks.some(c => c.id === R.check.id)) S.data.checks.unshift(R.check);
     p.shownLast4 = p.last4 && !cardId ? p.last4 : null; p.last4 = null; // 문자 기록엔 안 남김(화면에 '어느 카드인지'만 잠깐)
     last = R;

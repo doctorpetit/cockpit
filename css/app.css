@@ -167,8 +167,13 @@ select.in { appearance: none; background-image: url("data:image/svg+xml,%3Csvg x
 .chips label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .chips .ck { display: none; }
 .chips label:has(input:checked) .ck { display: block; }
-.check-line { display: flex; align-items: center; gap: 12px; min-height: 52px; margin-top: 8px; font-size: 17px; font-weight: 700; }
-.check-line input { width: 26px; height: 26px; accent-color: var(--navy); }
+/* 체크 줄 = 줄 전체가 누르는 칸(둥근 테두리) + 직접 그린 둥근 네모·남색 체크. .f > label(글자 제목 규칙)이 덮지 않게 .f > label.check-line까지 (12-17 '체크박스 왜이래') */
+.check-line, .f > label.check-line { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: 10px 0 0; padding: 10px 16px; border: 1.5px solid var(--line); border-radius: 16px; background: #fff; font-size: 17px; font-weight: 700; line-height: 1.35; cursor: pointer; }
+.check-line:has(input:checked) { border-color: var(--navy); }
+.check-line input { appearance: none; -webkit-appearance: none; flex: none; width: 26px; height: 26px; margin: 0; border: 2px solid var(--ph); border-radius: 8px; background: #fff center / 18px 18px no-repeat; cursor: pointer; }
+.check-line input:checked { border-color: var(--navy); background-color: var(--navy); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+.check-line:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.check-line input:focus-visible { outline: none; }
 .save { position: sticky; bottom: var(--tabh); margin: 20px -20px -28px; padding: 12px 20px; border-top: 1px solid var(--line); background: #fff; }
 .error { margin-top: 10px; color: var(--red); font-weight: 700; }
 
