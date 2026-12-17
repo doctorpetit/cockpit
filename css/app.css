@@ -21,8 +21,11 @@ svg { display: block; flex: none; }
 
 /* 틀: 어두운 윗판 → 흰 판 → 아래 탭 */
 .app { display: flex; flex-direction: column; min-height: 100dvh; max-width: 520px; margin: 0 auto; padding-top: env(safe-area-inset-top); padding-bottom: var(--tabh); }
-.hd { display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 20px; flex: none; }
-.logo { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; color: #fff; letter-spacing: -.01em; }
+.hd { display: flex; align-items: flex-start; justify-content: space-between; min-height: 64px; padding: 8px 20px 0; flex: none; }
+.logo { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-left: -8px; padding: 0 8px; border-radius: 12px; font-size: 20px; font-weight: 800; color: #fff; letter-spacing: -.01em; cursor: pointer; }
+.logo:active { background: var(--navy2); }
+.hd-r { display: flex; flex-direction: column; align-items: flex-end; }
+.hd-out { height: 48px; padding: 0 8px; margin-right: -8px; color: var(--d2); font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .biz { display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 16px; border-radius: 24px; background: var(--navy2); color: #fff; font-size: 17px; font-weight: 700; }
 .back { display: flex; align-items: center; gap: 2px; height: 64px; padding: 0 12px; color: #fff; font-size: 18px; font-weight: 700; flex: none; align-self: flex-start; }
 .hti { padding: 0 20px 18px; color: #fff; flex: none; }

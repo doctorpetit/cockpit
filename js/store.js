@@ -111,7 +111,7 @@ function dbStore() {
       ok(await sb.auth.signInWithPassword({ email: r.email, password: r.password }));
       return { ok: true };
     },
-    async logout() { await sb.auth.signOut(); },
+    async logout() { await sb.auth.signOut({ scope: 'local' }); }, // 이 기기만 — 기본값(global)이면 같은 계정을 쓰는 다른 폰도 같이 로그아웃됨
     async setPin(loginId, pin) { ok(await sb.rpc('cockpit_admin_set_pin', { p_login: loginId, p_pin: pin })); },
     async load() {
       const since = new Date(Date.now() - 90 * 864e5).toISOString();

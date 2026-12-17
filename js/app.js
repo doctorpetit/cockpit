@@ -106,11 +106,13 @@ function nextDate(p, from = today()) {
 
 
 // ---------- 그리기 틀(디자인 B: 어두운 윗판 + 흰 판 + 아래 탭 3칸) ----------
-// head: 'home'(로고 + 사업자) | { back: '#/…', backLabel, title, sub }
+// head: 'home'(로고 + 사업자 + 로그아웃) | { back: '#/…', backLabel, title, sub }
 function shell(body, { tab = '', head = 'home', top = '' } = {}) {
+  // 왼쪽 위 로고 = 홈 단추(홈에선 새로 불러오기, 다른 화면에선 홈으로)
+  const homeBtn = `<button type="button" class="logo" data-act="home" aria-label="홈 — 홈에서 누르면 새로 불러와요">${ICON.ring()}온닥터 콕핏</button>`;
   const hd = head === 'home'
-    ? `<header class="hd"><span class="logo">${ICON.ring()}온닥터 콕핏</span><button type="button" class="biz" data-act="biz">${ICON.building(20)}${esc(S.biz || '전체 사업자')}${ICON.down}</button></header>`
-    : `<header>${head.back ? `<button type="button" class="back" data-go="${head.back}">${ICON.back}<span>${esc(head.backLabel || '뒤로')}</span></button>` : '<div style="height:12px"></div>'}
+    ? `<header class="hd">${homeBtn}<div class="hd-r"><button type="button" class="biz" data-act="biz">${ICON.building(20)}${esc(S.biz || '전체 사업자')}${ICON.down}</button>${S.store.mode === 'demo' ? '' : '<button type="button" class="hd-out" data-act="logout">로그아웃</button>'}</div></header>`
+    : `<header>${head.back ? `<button type="button" class="back" data-go="${head.back}">${ICON.back}<span>${esc(head.backLabel || '뒤로')}</span></button>` : `<div class="hd">${homeBtn}</div>`}
        <div class="hti">${head.titleHtml || `<h1>${esc(head.title)}</h1>`}${head.sub ? `<p>${esc(head.sub)}</p>` : ''}</div></header>`;
   const t = (k, label, svg) => `<button type="button" class="tab" data-go="${k}" ${tab === k ? 'aria-current="page"' : ''}>${svg}<span>${label}</span></button>`;
   $('#app').innerHTML = `<div class="app">${hd}${top}
@@ -315,7 +317,7 @@ function renderList(q) {
     <div class="foot">${canEdit() ? `<button type="button" class="outline-b" data-go="#/cards">카드 · 결제 수단 설정</button><button type="button" class="outline-b mt" data-go="#/ads">광고 계정 설정</button>` : ''}${isAdmin() ? `<button type="button" class="outline-b mt" data-go="#/pins">로그인 번호 바꾸기</button>` : ''}
     ${S.store.mode === 'demo'
       ? `<p class="note" style="padding:8px 0 0">시험판이에요 — 예시 데이터이고, 넣고 고친 것은 이 기기 안에만 저장돼요.</p><button type="button" class="link" data-act="resetDemo">예시 데이터 처음으로 되돌리기</button>`
-      : `<button type="button" class="link" data-act="logout">로그아웃</button>`}</div></div>`;
+      : ''}</div></div>`;
   shell(body, { tab: '#/list', top: `<nav class="ut" aria-label="주기">${tabs}</nav>` });
 }
 // 홈 카드에서 들어가는 목록 2개
@@ -798,6 +800,11 @@ document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a || !S.me) return;
   const act = a.dataset.act;
   if (act === 'biz') bizSheet();
+  if (act === 'home') {
+    S.result = null; S.paste = false; S.pasteText = '';
+    if (!['', '#', '#/'].includes(location.hash)) return go('#/');
+    S.store.load().then(d => { S.data = d; render(); toast('새로 불러왔어요'); }).catch(er => toast('불러오지 못했어요: ' + er.message));
+  }
   if (act === 'pick') { import('./ocr.js').then(m => m.warmUp()); $('#pick').click(); }
   if (act === 'paste') { S.paste = true; render(); $('#pasteText') && $('#pasteText').focus(); }
   if (act === 'pasteCancel') { S.paste = false; S.pasteText = ''; render(); }
@@ -812,7 +819,7 @@ document.addEventListener('click', e => {
     go('#/new');
   }
   if (act === 'resetDemo') { if (confirm('넣고 고친 것을 지우고 예시 데이터를 처음으로 되돌릴까요?')) { S.store.reset(); location.reload(); } }
-  if (act === 'logout') { if (confirm('로그아웃할까요? 다음에 숫자 4자리를 다시 눌러야 해요')) S.store.logout().then(() => location.reload()); }
+  if (act === 'logout') { if (confirm('로그아웃할까요? 다음에 숫자 4자리를 다시 눌러야 해요')) S.store.logout().then(() => { location.hash = '#/'; location.reload(); }); }
 });
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const sh = document.querySelector('[data-sheet]'); if (sh) { sh.remove(); $('[data-act=biz]')?.focus(); } else if (S.result) { S.result = null; render(); $('[data-act=pick]')?.focus(); } });
 document.addEventListener('change', e => { if (e.target.id === 'pick') { const f = e.target.files[0]; e.target.value = ''; onImage(f); } });
