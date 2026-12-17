@@ -803,5 +803,7 @@ async function start() {
   render();
   if (shared) shared.image ? onImage(shared.image) : (shared.text.trim() && (S.busy = '읽고 있어요', render(), checkText(shared.text)));
 }
+// PC에 '앱으로 설치'해 처음 열 때만 폰 크기 창으로(12-17 사용자 '모바일 크기로 나와도 돼') — 그 뒤엔 사람이 바꾼 크기를 크롬·엣지가 기억
+if (matchMedia('(display-mode: standalone) and (pointer: fine)').matches && !localStorage.getItem('cockpit-win')) { try { window.resizeTo(430, 900); } catch {} localStorage.setItem('cockpit-win', '1'); }
 if ('serviceWorker' in navigator && !window.COCKPIT_FAKE) navigator.serviceWorker.register('./sw.js').catch(() => {});
 start();
